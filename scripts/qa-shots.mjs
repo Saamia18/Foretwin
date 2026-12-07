@@ -70,6 +70,12 @@ try {
       const file = resolve(OUT, `${slug(route)}-${vp.name}.png`);
       await page.screenshot({ path: file });
       console.log(`saved ${file}`);
+      const tall = await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight + 4);
+      if (tall) {
+        const full = resolve(OUT, `${slug(route)}-${vp.name}-full.png`);
+        await page.screenshot({ path: full, fullPage: true });
+        console.log(`saved ${full}`);
+      }
       await page.close();
     }
     if (messages.length) {

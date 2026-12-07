@@ -1,17 +1,18 @@
 import type { Route } from '../../router';
+import { KitPage } from '../kit/KitPage';
 import { Placeholder } from './Placeholder';
+import { TwinPage } from './TwinPage';
 
-const PAGES: Record<Route, { title: string; note: string }> = {
-  twin: { title: 'Twin', note: 'The live 3D factory floor will live here.' },
+const PLACEHOLDERS: Record<Exclude<Route, 'twin' | 'kit'>, { title: string; note: string }> = {
   learn: { title: 'Learn', note: 'Training mode levels will live here.' },
   energy: { title: 'Energy', note: 'Energy analysis will live here.' },
   lab: { title: 'What-If Lab', note: 'Scenario experiments will live here.' },
-  model: { title: 'Model', note: 'Model metrics from metrics.json will live here.' },
+  model: { title: 'Model', note: 'Model metrics, read from metrics.json, will live here.' },
   about: { title: 'About', note: 'Method, references and credits will live here.' },
-  kit: { title: 'Kit', note: 'The design system reference will live here.' },
 };
 
 export function Page({ route }: { route: Route }) {
-  const page = PAGES[route];
-  return <Placeholder title={page.title} note={page.note} />;
+  if (route === 'twin') return <TwinPage />;
+  if (route === 'kit') return <KitPage />;
+  return <Placeholder {...PLACEHOLDERS[route]} />;
 }

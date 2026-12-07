@@ -1,22 +1,41 @@
-/* Design tokens. Colours are "R G B" triplets so Tailwind can apply opacity.
-   Values follow the cream beige light design system in CLAUDE.md. */
+/* Design tokens: cream beige light (see CLAUDE.md).
+   Colours are "R G B" triplets so Tailwind opacity modifiers work.
+   Text-pair contrast is checked by src/ui/contrast.test.ts. */
 :root {
-  --canvas: 245 238 220;      /* #F5EEDC */
-  --panel: 255 251 242;       /* #FFFBF2 */
-  --inset: 250 244 230;       /* #FAF4E6 */
-  --line: 227 216 192;        /* #E3D8C0 */
-  --ink: 46 42 36;            /* #2E2A24 */
-  --muted: 111 103 87;        /* #6F6757 */
-  --faint: 154 145 126;       /* #9A917E */
-  --ok: 138 154 107;          /* #8A9A6B sage */
-  --warn: 216 162 74;         /* #D8A24A mustard */
-  --crit: 200 100 59;         /* #C8643B terracotta */
-  --primary: 200 100 59;
-  --on-primary: 255 251 242;
-  --trace-temp: 200 100 59;
-  --trace-vib: 79 109 122;    /* #4F6D7A */
-  --trace-pres: 138 154 107;
-  --trace-energy: 216 162 74;
+  /* Surfaces and text */
+  --canvas: 245 238 220;       /* #F5EEDC */
+  --panel: 255 251 242;        /* #FFFBF2 */
+  --inset: 250 244 230;        /* #FAF4E6 */
+  --line: 227 216 192;         /* #E3D8C0 */
+  --ink: 46 42 36;             /* #2E2A24 */
+  --muted: 111 103 87;         /* #6F6757 */
+  --faint: 154 145 126;        /* #9A917E  decorative / disabled only, fails 4.5:1 as text */
+
+  /* Status hues: fills, icons, LEDs, glow rings, 3D */
+  --ok: 138 154 107;           /* #8A9A6B sage */
+  --warn: 216 162 74;          /* #D8A24A mustard */
+  --crit: 200 100 59;          /* #C8643B terracotta */
+
+  /* Text-safe status shades (same hue, darker) and badge tints */
+  --ok-ink: 85 102 58;         /* #55663A */
+  --warn-ink: 122 84 24;       /* #7A5418 */
+  --crit-ink: 154 68 33;       /* #9A4421 */
+  --ok-tint: 237 239 225;      /* #EDEFE1 */
+  --warn-tint: 249 236 208;    /* #F9ECD0 */
+  --crit-tint: 247 226 214;    /* #F7E2D6 */
+
+  /* Primary action: terracotta family, darkened so ivory text passes 4.5:1 */
+  --primary: 180 86 47;        /* #B4562F */
+  --primary-hover: 163 76 41;  /* #A34C29 */
+  --on-primary: 255 251 242;   /* #FFFBF2 */
+
+  /* Chart traces */
+  --trace-temp: 200 100 59;    /* #C8643B */
+  --trace-vib: 79 109 122;     /* #4F6D7A */
+  --trace-pres: 138 154 107;   /* #8A9A6B */
+  --trace-energy: 216 162 74;  /* #D8A24A */
+
+  --focus: 46 42 36;           /* focus ring = ink */
 
   --font-display: 'Fraunces Variable', Georgia, serif;
   --font-body: 'DM Sans Variable', system-ui, sans-serif;
@@ -25,4 +44,14 @@
   --radius-card: 14px;
   --radius-pill: 9999px;
   --shadow-soft: 0 1px 2px rgba(46, 42, 36, 0.06), 0 8px 24px rgba(46, 42, 36, 0.08);
+  --shadow-lift: 0 2px 4px rgba(46, 42, 36, 0.07), 0 14px 32px rgba(46, 42, 36, 0.11);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur: 240ms;
+
+  --topbar-h: 64px;
+  --tabbar-h: 64px;
+
+  /* Paper grain: feTurbulence noise, tiled. */
+  --paper-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .18 0 0 0 0 .16 0 0 0 0 .14 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
