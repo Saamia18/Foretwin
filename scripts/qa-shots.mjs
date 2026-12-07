@@ -1,0 +1,89 @@
+// Builds the app, serves it with `vite preview`, and screenshots each hash route
+// at desktop and phone sizes into qa/. Prints console errors and warnings per route.
+// Usage: npm run qa:shots [-- learn model ...]   (or "#/learn" from PowerShell)
+import { spawn, spawnSync } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { chromium } from 'playwright';
+
+const DEFAULT_ROUTES = ['#/', '#/learn', '#/energy', '#/lab', '#/model', '#/about', '#/kit'];
+const VIEWPORTS = [
+  { name: 'desktop', width: 1440, height: 900 },
+  { name: 'phone', width: 390, height: 844 },
+];
+const PORT = 4179;
+const BASE = `http://localhost:${PORT}/`;
+const OUT = resolve('qa');
+
+// Accepts '#/learn', '/learn' or 'learn' (bare names avoid Git Bash rewriting '#/' as a path).
+const toHash = (arg) => (arg.startsWith('#') ? arg : '#/' + arg.replace(/^\/+/, ''));
+const args = process.argv.slice(2);
+const routes = args.length ? args.map(toHash) : DEFAULT_ROUTES;
+const VITE = join(process.cwd(), 'node_modules', 'vite', 'bin', 'vite.js');
+
+function slug(route) {
+  const s = route.replace(/^#\/?/, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '');
+  return s || 'twin';
+}
+
+async function waitForServer(url, timeoutMs = 20000) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    try {
+      const res = await fetch(url);
+      if (res.ok) return;
+    } catch {
+      /* not up yet */
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`Preview server did not start at ${url}`);
+}
+
+console.log('qa:shots: building...');
+const build = spawnSync(process.execPath, [VITE, 'build'], { stdio: 'inherit' });
+if (build.status !== 0) process.exit(build.status ?? 1);
+
+const server = spawn(process.execPath, [VITE, 'preview', '--port', String(PORT), '--strictPort'], {
+  stdio: 'ignore',
+});
+const stopServer = () => server.kill();
+
+let problems = 0;
+try {
+  await waitForServer(BASE);
+  mkdirSync(OUT, { recursive: true });
+  const browser = await chromium.launch();
+  for (const route of routes) {
+    const messages = [];
+    for (const vp of VIEWPORTS) {
+      const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
+      page.on('console', (msg) => {
+        if (msg.type() === 'error' || msg.type() === 'warning') {
+          messages.push(`[${vp.name}] ${msg.type()}: ${msg.text()}`);
+        }
+      });
+      page.on('pageerror', (err) => messages.push(`[${vp.name}] pageerror: ${err.message}`));
+      await page.goto(BASE + route, { waitUntil: 'networkidle' });
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(500);
+      const file = resolve(OUT, `${slug(route)}-${vp.name}.png`);
+      await page.screenshot({ path: file });
+      console.log(`saved ${file}`);
+      await page.close();
+    }
+    if (messages.length) {
+      problems += messages.length;
+      console.log(`\n${route}: ${messages.length} console message(s)`);
+      for (const m of messages) console.log(`  ${m}`);
+    } else {
+      console.log(`${route}: no console errors or warnings`);
+    }
+  }
+  await browser.close();
+} finally {
+  stopServer();
+}
+
+console.log(`\nqa:shots: done, ${problems} console error(s)/warning(s) in total.`);
+process.exit(problems ? 1 : 0);

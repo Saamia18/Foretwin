@@ -1,0 +1,45 @@
+{
+  "name": "foretwin",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Foretwin: Live Data Twin. Browser-based 3D digital twin of a small factory floor on simulated data.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.node.json --noEmit",
+    "test": "node scripts/run-vitest.mjs",
+    "gen:data": "tsx scripts/gen-dataset.ts",
+    "gen:features": "tsx scripts/gen-features.ts",
+    "ml": "node -e \"console.log('ml: not implemented yet')\"",
+    "qa:shots": "node scripts/qa-shots.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/fraunces": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@react-three/drei": "^9.122.0",
+    "@react-three/fiber": "^8.18.0",
+    "lucide-react": "^1.88.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "three": "^0.187.0",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
+    "@types/three": "^0.187.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "autoprefixer": "^10.7.1",
+    "playwright": "^1.65.2",
+    "postcss": "^8.5.34",
+    "tailwindcss": "^3.4.19",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}
