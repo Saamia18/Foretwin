@@ -3,7 +3,7 @@ import { Info, Play, RotateCcw, Settings2 } from 'lucide-react';
 import { Button, StatusBadge, Tabs, Toggle, Tooltip, Slider, type StatusLevel } from '../components';
 import { KitCell, KitSection } from './KitSection';
 
-const LEVELS: StatusLevel[] = ['normal', 'watch', 'warning', 'critical'];
+const LEVELS: StatusLevel[] = ['normal', 'watch', 'warning', 'critical', 'stopped'];
 const VARIANTS = ['primary', 'secondary', 'ghost'] as const;
 const icon = <Play aria-hidden className="h-4 w-4" />;
 
@@ -49,6 +49,10 @@ export function KitControls() {
             <StatusBadge level="watch" size="sm" label="Drifting" />
             <StatusBadge level="warning" size="sm" label="Bearing wear" />
             <StatusBadge level="critical" size="sm" label="Failed" />
+            <StatusBadge level="stopped" size="sm" label="Starved" />
+          </KitCell>
+          <KitCell label="Icon only (tight spaces)">
+            {LEVELS.map((l) => <StatusBadge key={l} level={l} size="sm" iconOnly />)}
           </KitCell>
         </div>
       </KitSection>

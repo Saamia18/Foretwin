@@ -1,24 +1,35 @@
+import { Suspense, lazy, useMemo } from 'react';
 import { ArrowRight, Box, ShieldCheck } from 'lucide-react';
+import { demoVisuals } from '../../three/demo';
+import { demoMode } from '../../three/params';
 import { Card } from '../components/Card';
 import { TwoPane } from '../shell/TwoPane';
 
-const LINE = ['M1 Air compressor', 'M2 Coolant pump', 'M3 Drive motor', 'M4 Gearbox'];
+const FactoryScene = lazy(() => import('../../three/FactoryScene'));
+
+const LINE = ['M1 Air compressor', 'M2 Slurry pump', 'M3 Induction motor', 'M4 Helical gearbox'];
 
 function ScenePlaceholder() {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 rounded-card border border-dashed border-line bg-inset/60 p-6 text-center">
+    <div className="flex h-full flex-col items-center justify-center gap-3 rounded-card bg-inset/60 p-6 text-center">
       <span className="flex h-12 w-12 items-center justify-center rounded-pill border border-line bg-panel shadow-soft">
         <Box aria-hidden className="h-6 w-6 text-muted" strokeWidth={1.75} />
       </span>
-      <p className="font-display text-lg text-ink">3D factory floor</p>
-      <p className="max-w-xs text-sm text-muted">The diorama scene arrives with the simulator.</p>
+      <p className="text-sm text-muted">Loading the 3D factory floor…</p>
     </div>
   );
 }
 
 export function TwinPage() {
+  const visuals = useMemo(() => demoVisuals(demoMode()), []);
   return (
-    <TwoPane scene={<ScenePlaceholder />}>
+    <TwoPane
+      scene={
+        <Suspense fallback={<ScenePlaceholder />}>
+          <FactoryScene machines={visuals} />
+        </Suspense>
+      }
+    >
       <div>
         <h1 className="text-xl text-ink">The line</h1>
         <p className="mt-1 text-sm text-muted">See trouble before it stops the line.</p>

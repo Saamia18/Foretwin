@@ -12,6 +12,8 @@ const VIEWPORTS = [
   { name: 'phone', width: 390, height: 844 },
 ];
 const PORT = 4179;
+// Driver notice from headless software WebGL when Playwright reads pixels for a screenshot; not app output.
+const IGNORED = /GL Driver Message .*GPU stall due to ReadPixels/;
 const BASE = `http://localhost:${PORT}/`;
 const OUT = resolve('qa');
 
@@ -53,12 +55,14 @@ let problems = 0;
 try {
   await waitForServer(BASE);
   mkdirSync(OUT, { recursive: true });
-  const browser = await chromium.launch();
+  // Software WebGL in headless Chromium, opted in explicitly so no deprecation warning is logged.
+  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   for (const route of routes) {
     const messages = [];
     for (const vp of VIEWPORTS) {
       const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
       page.on('console', (msg) => {
+        if (IGNORED.test(msg.text())) return;
         if (msg.type() === 'error' || msg.type() === 'warning') {
           messages.push(`[${vp.name}] ${msg.type()}: ${msg.text()}`);
         }
@@ -66,6 +70,8 @@ try {
       page.on('pageerror', (err) => messages.push(`[${vp.name}] pageerror: ${err.message}`));
       await page.goto(BASE + route, { waitUntil: 'networkidle' });
       await page.evaluate(() => document.fonts.ready);
+      // Pages with the 3D scene: wait until it has rendered a few frames.
+      if (await page.$('[data-scene]')) await page.waitForSelector('[data-scene-ready]', { timeout: 30000 });
       await page.waitForTimeout(500);
       const file = resolve(OUT, `${slug(route)}-${vp.name}.png`);
       await page.screenshot({ path: file });
@@ -91,6 +97,7 @@ try {
   const nav = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const navErrors = [];
   nav.on('console', (msg) => {
+    if (IGNORED.test(msg.text())) return;
     if (msg.type() === 'error' || msg.type() === 'warning') navErrors.push(`${msg.type()}: ${msg.text()}`);
   });
   nav.on('pageerror', (err) => navErrors.push(`pageerror: ${err.message}`));

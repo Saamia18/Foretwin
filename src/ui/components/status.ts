@@ -1,6 +1,6 @@
-import { CircleCheck, Eye, OctagonAlert, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { CircleCheck, CirclePause, Eye, OctagonAlert, TriangleAlert, type LucideIcon } from 'lucide-react';
 
-export type StatusLevel = 'normal' | 'watch' | 'warning' | 'critical';
+export type StatusLevel = 'normal' | 'watch' | 'warning' | 'critical' | 'stopped';
 
 export interface StatusStyle {
   label: string;
@@ -42,5 +42,12 @@ export const STATUS: Record<StatusLevel, StatusStyle> = {
     badge: 'bg-crit-tint text-crit-ink border-crit/50',
     iconClass: 'text-crit-ink',
     dot: 'bg-crit',
+  },
+  stopped: {
+    label: 'Stopped',
+    icon: CirclePause,
+    badge: 'bg-inset text-muted border-line',
+    iconClass: 'text-muted',
+    dot: 'bg-faint',
   },
 };
