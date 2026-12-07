@@ -86,6 +86,29 @@ try {
       console.log(`${route}: no console errors or warnings`);
     }
   }
+  // Navigation pass: hop between every route in one page, as a user would.
+  // Catches effect-cleanup and unmount errors that a fresh load never triggers.
+  const nav = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const navErrors = [];
+  nav.on('console', (msg) => {
+    if (msg.type() === 'error' || msg.type() === 'warning') navErrors.push(`${msg.type()}: ${msg.text()}`);
+  });
+  nav.on('pageerror', (err) => navErrors.push(`pageerror: ${err.message}`));
+  await nav.goto(BASE + DEFAULT_ROUTES[0], { waitUntil: 'networkidle' });
+  for (const route of [...DEFAULT_ROUTES.slice(1), DEFAULT_ROUTES[0]]) {
+    await nav.evaluate((h) => (window.location.hash = h), route);
+    await nav.waitForTimeout(200);
+    const empty = await nav.evaluate(() => (document.getElementById('root')?.childElementCount ?? 0) === 0);
+    if (empty) navErrors.push(`app unmounted after navigating to ${route}`);
+  }
+  await nav.close();
+  if (navErrors.length) {
+    problems += navErrors.length;
+    console.log(`\nnavigation pass: ${navErrors.length} problem(s)`);
+    for (const m of navErrors) console.log(`  ${m}`);
+  } else {
+    console.log('navigation pass: no errors across route changes');
+  }
   await browser.close();
 } finally {
   stopServer();
