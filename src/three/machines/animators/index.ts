@@ -8,6 +8,7 @@ import type { MachineType } from '../../../sim/types';
 import type { Spin } from '../../process/motion';
 import type { EdgeVisuals, MachineVisual, PlantVisual } from '../../types';
 import { animateFiller } from './filler';
+import { animateChiller, animateMixer } from './prep';
 
 export interface AnimContext {
   keyed: Record<string, Group | null>;
@@ -27,4 +28,6 @@ export type Animator = (ctx: AnimContext) => void;
 
 export const ANIMATORS: Partial<Record<MachineType, Animator>> = {
   filler: animateFiller,
+  mixer: animateMixer,
+  chiller: animateChiller,
 };
