@@ -22,7 +22,9 @@ export interface Metrics {
   setup: {
     test_seeds: [number, number];
     test_runs: Record<string, number>;
-    anomaly_threshold: number;
+    anomaly_threshold?: number;
+    anomaly_thresholds?: Record<string, Record<string, number>>;
+    model_version?: string;
     risk_horizon: number;
     alert_rule: string;
     baseline_rule: string;
@@ -40,6 +42,8 @@ export interface Metrics {
   feature_importances: Array<{ name: string; importance: number }>;
   anomaly_training?: { fit_windows: number; validation_windows: number; validation_runs: number; threshold_rule: string };
   rootcause?: Record<string, unknown>;
+  /** The first model's metrics, kept for comparison. */
+  v1?: Metrics;
 }
 
 export type MetricsState = { status: 'loading' } | { status: 'missing' } | { status: 'ready'; metrics: Metrics };

@@ -1,0 +1,763 @@
+{
+ "generated": "2026-12-08",
+ "label": "on simulated held-out runs",
+ "units": "sim-minutes (1 sample = 1 sim-minute)",
+ "setup": {
+  "test_seeds": [
+   1001,
+   1060
+  ],
+  "test_runs": {
+   "fault": 30,
+   "healthy": 18,
+   "sudden": 6,
+   "stop": 6
+  },
+  "sustain_windows": 2,
+  "anomaly_threshold": 0.6145755502788633,
+  "risk_horizon": 120,
+  "alert_rule": "anomaly score at or above the threshold in 2 consecutive windows",
+  "baseline_rule": "fixed vibration and temperature limits with 5-sample persistence (src/sim/baseline-alarm.ts)"
+ },
+ "gradual": {
+  "window_level": {
+   "n_windows": 44452,
+   "positives": 944,
+   "model": {
+    "precision": 0.025437201907790145,
+    "recall": 0.01694915254237288,
+    "f1": 0.020343293070565798,
+    "confusion": {
+     "tp": 16,
+     "fp": 613,
+     "fn": 928,
+     "tn": 42895
+    }
+   },
+   "baseline": {
+    "precision": 1.0,
+    "recall": 0.1641949152542373,
+    "f1": 0.2820746132848044,
+    "confusion": {
+     "tp": 155,
+     "fp": 0,
+     "fn": 789,
+     "tn": 43508
+    }
+   }
+  },
+  "events": {
+   "n": 20,
+   "model": {
+    "detected": 3,
+    "recall": 0.15,
+    "lead_time": {
+     "median": 33.0,
+     "p10": 17.0,
+     "values": [
+      33.0,
+      159.0,
+      13.0
+     ]
+    },
+    "plant_lead_time": {
+     "median": -6.0,
+     "p10": -30.0,
+     "values": [
+      -6.0,
+      164.0,
+      -36.0
+     ]
+    }
+   },
+   "baseline": {
+    "detected": 10,
+    "recall": 0.5,
+    "lead_time": {
+     "median": 87.5,
+     "p10": 38.0,
+     "values": [
+      58.0,
+      76.0,
+      92.0,
+      42.0,
+      102.0,
+      88.0,
+      2.0,
+      100.0,
+      122.0,
+      87.0
+     ]
+    },
+    "plant_lead_time": {
+     "median": 97.5,
+     "p10": 48.8,
+     "values": [
+      96.0,
+      103.0,
+      92.0,
+      54.0,
+      107.0,
+      94.0,
+      2.0,
+      105.0,
+      150.0,
+      99.0
+     ]
+    }
+   }
+  },
+  "false_alarms_per_day": {
+   "plant_sim_days": 5.2625,
+   "healthy_runs": 18,
+   "model": 0.0,
+   "baseline": 0.0
+  },
+  "risk": {
+   "roc_auc": 0.9956344754306609,
+   "pr_auc": 0.8782944852462443,
+   "n_windows": 28557,
+   "positives": 480,
+   "positive_rate": 0.016808488286584725,
+   "horizon": 120
+  },
+  "recall_by_fault_type": [
+   {
+    "fault_type": "agitator_unbalance",
+    "n_events": 1,
+    "model": 0.0,
+    "baseline": 1.0,
+    "n_windows": 61,
+    "model_windows": 0.0,
+    "baseline_windows": 0.4098360655737705
+   },
+   {
+    "fault_type": "air_leak",
+    "n_events": 2,
+    "model": 0.5,
+    "baseline": 0.0,
+    "n_windows": 84,
+    "model_windows": 0.08333333333333333,
+    "baseline_windows": 0.0
+   },
+   {
+    "fault_type": "bearing_wear",
+    "n_events": 4,
+    "model": 0.25,
+    "baseline": 1.0,
+    "n_windows": 227,
+    "model_windows": 0.02643171806167401,
+    "baseline_windows": 0.3392070484581498
+   },
+   {
+    "fault_type": "belt_overload",
+    "n_events": 1,
+    "model": 0.0,
+    "baseline": 1.0,
+    "n_windows": 43,
+    "model_windows": 0.0,
+    "baseline_windows": 0.023255813953488372
+   },
+   {
+    "fault_type": "cavitation",
+    "n_events": 1,
+    "model": 0.0,
+    "baseline": 0.0,
+    "n_windows": 43,
+    "model_windows": 0.0,
+    "baseline_windows": 0.0
+   },
+   {
+    "fault_type": "chuck_wear",
+    "n_events": 1,
+    "model": 0.0,
+    "baseline": 0.0,
+    "n_windows": 32,
+    "model_windows": 0.0,
+    "baseline_windows": 0.0
+   },
+   {
+    "fault_type": "fan_unbalance",
+    "n_events": 1,
+    "model": 0.0,
+    "baseline": 1.0,
+    "n_windows": 46,
+    "model_windows": 0.0,
+    "baseline_windows": 0.1956521739130435
+   },
+   {
+    "fault_type": "filter_clog",
+    "n_events": 1,
+    "model": 0.0,
+    "baseline": 0.0,
+    "n_windows": 41,
+    "model_windows": 0.0,
+    "baseline_windows": 0.0
+   },
+   {
+    "fault_type": "overheating",
+    "n_events": 3,
+    "model": 0.0,
+    "baseline": 0.6666666666666666,
+    "n_windows": 122,
+    "model_windows": 0.0,
+    "baseline_windows": 0.26229508196721313
+   },
+   {
+    "fault_type": "overload",
+    "n_events": 1,
+    "model": 0.0,
+    "baseline": 1.0,
+    "n_windows": 37,
+    "model_windows": 0.0,
+    "baseline_windows": 0.2972972972972973
+   },
+   {
+    "fault_type": "pinion_pitting",
+    "n_events": 1,
+    "model": 0.0,
+    "baseline": 0.0,
+    "n_windows": 56,
+    "model_windows": 0.0,
+    "baseline_windows": 0.0
+   },
+   {
+    "fault_type": "pressure_drop",
+    "n_events": 1,
+    "model": 0.0,
+    "baseline": 0.0,
+    "n_windows": 41,
+    "model_windows": 0.0,
+    "baseline_windows": 0.0
+   },
+   {
+    "fault_type": "refrigerant_leak",
+    "n_events": 1,
+    "model": 1.0,
+    "baseline": 0.0,
+    "n_windows": 55,
+    "model_windows": 0.05454545454545454,
+    "baseline_windows": 0.0
+   },
+   {
+    "fault_type": "valve_sticking",
+    "n_events": 1,
+    "model": 0.0,
+    "baseline": 0.0,
+    "n_windows": 56,
+    "model_windows": 0.0,
+    "baseline_windows": 0.0
+   }
+  ],
+  "recall_by_machine_type": [
+   {
+    "machine_type": "capper",
+    "n_events": 1,
+    "model": 0.0,
+    "baseline": 0.0,
+    "n_windows": 32,
+    "model_windows": 0.0,
+    "baseline_windows": 0.0
+   },
+   {
+    "machine_type": "chiller",
+    "n_events": 3,
+    "model": 0.3333333333333333,
+    "baseline": 0.6666666666666666,
+    "n_windows": 144,
+    "model_windows": 0.020833333333333332,
+    "baseline_windows": 0.18055555555555555
+   },
+   {
+    "machine_type": "compressor",
+    "n_events": 2,
+    "model": 0.0,
+    "baseline": 0.0,
+    "n_windows": 69,
+    "model_windows": 0.0,
+    "baseline_windows": 0.0
+   },
+   {
+    "machine_type": "conveyor",
+    "n_events": 3,
+    "model": 0.0,
+    "baseline": 0.6666666666666666,
+    "n_windows": 155,
+    "model_windows": 0.0,
+    "baseline_windows": 0.12903225806451613
+   },
+   {
+    "machine_type": "filler",
+    "n_events": 2,
+    "model": 0.0,
+    "baseline": 0.5,
+    "n_windows": 115,
+    "model_windows": 0.0,
+    "baseline_windows": 0.14782608695652175
+   },
+   {
+    "machine_type": "labeller",
+    "n_events": 1,
+    "model": 0.0,
+    "baseline": 1.0,
+    "n_windows": 56,
+    "model_windows": 0.0,
+    "baseline_windows": 0.375
+   },
+   {
+    "machine_type": "mixer",
+    "n_events": 3,
+    "model": 0.0,
+    "baseline": 1.0,
+    "n_windows": 145,
+    "model_windows": 0.0,
+    "baseline_windows": 0.35172413793103446
+   },
+   {
+    "machine_type": "packer",
+    "n_events": 1,
+    "model": 1.0,
+    "baseline": 0.0,
+    "n_windows": 47,
+    "model_windows": 0.14893617021276595,
+    "baseline_windows": 0.0
+   },
+   {
+    "machine_type": "pump",
+    "n_events": 4,
+    "model": 0.25,
+    "baseline": 0.25,
+    "n_windows": 181,
+    "model_windows": 0.03314917127071823,
+    "baseline_windows": 0.11049723756906077
+   }
+  ],
+  "event_list": [
+   {
+    "run_id": "test-1005",
+    "machine": "M1",
+    "machine_type": "mixer",
+    "fault_type": "overload",
+    "onset": 168.0,
+    "fail_at": 354.0,
+    "t_cascade": 392.0,
+    "model_alert": 359.0,
+    "baseline_alert": 296.0
+   },
+   {
+    "run_id": "test-1009",
+    "machine": "M1",
+    "machine_type": "mixer",
+    "fault_type": "overheating",
+    "onset": 67.0,
+    "fail_at": 303.0,
+    "t_cascade": 330.0,
+    "model_alert": 309.0,
+    "baseline_alert": 227.0
+   },
+   {
+    "run_id": "test-1013",
+    "machine": "M8",
+    "machine_type": "conveyor",
+    "fault_type": "bearing_wear",
+    "onset": 102.0,
+    "fail_at": 381.0,
+    "t_cascade": 381.0,
+    "model_alert": 389.0,
+    "baseline_alert": 289.0
+   },
+   {
+    "run_id": "test-1014",
+    "machine": "M3",
+    "machine_type": "chiller",
+    "fault_type": "fan_unbalance",
+    "onset": 95.0,
+    "fail_at": 325.0,
+    "t_cascade": 337.0,
+    "model_alert": 334.0,
+    "baseline_alert": 283.0
+   },
+   {
+    "run_id": "test-1017",
+    "machine": "M2",
+    "machine_type": "pump",
+    "fault_type": "cavitation",
+    "onset": 93.0,
+    "fail_at": 306.0,
+    "t_cascade": 307.0,
+    "model_alert": 309.0,
+    "baseline_alert": null
+   },
+   {
+    "run_id": "test-1021",
+    "machine": "M6",
+    "machine_type": "labeller",
+    "fault_type": "bearing_wear",
+    "onset": 95.0,
+    "fail_at": 375.0,
+    "t_cascade": 380.0,
+    "model_alert": 384.0,
+    "baseline_alert": 273.0
+   },
+   {
+    "run_id": "test-1024",
+    "machine": "M4",
+    "machine_type": "filler",
+    "fault_type": "valve_sticking",
+    "onset": 99.0,
+    "fail_at": 378.0,
+    "t_cascade": 379.0,
+    "model_alert": 389.0,
+    "baseline_alert": null
+   },
+   {
+    "run_id": "test-1028",
+    "machine": "M4",
+    "machine_type": "filler",
+    "fault_type": "bearing_wear",
+    "onset": 110.0,
+    "fail_at": 408.0,
+    "t_cascade": 414.0,
+    "model_alert": 414.0,
+    "baseline_alert": 320.0
+   },
+   {
+    "run_id": "test-1032",
+    "machine": "M8",
+    "machine_type": "conveyor",
+    "fault_type": "belt_overload",
+    "onset": 121.0,
+    "fail_at": 335.0,
+    "t_cascade": 335.0,
+    "model_alert": 344.0,
+    "baseline_alert": 333.0
+   },
+   {
+    "run_id": "test-1033",
+    "machine": "M9",
+    "machine_type": "compressor",
+    "fault_type": "air_leak",
+    "onset": 92.0,
+    "fail_at": 278.0,
+    "t_cascade": 263.0,
+    "model_alert": 284.0,
+    "baseline_alert": null
+   },
+   {
+    "run_id": "test-1036",
+    "machine": "M7",
+    "machine_type": "packer",
+    "fault_type": "air_leak",
+    "onset": 181.0,
+    "fail_at": 417.0,
+    "t_cascade": 378.0,
+    "model_alert": 384.0,
+    "baseline_alert": null
+   },
+   {
+    "run_id": "test-1037",
+    "machine": "M2",
+    "machine_type": "pump",
+    "fault_type": "bearing_wear",
+    "onset": 124.0,
+    "fail_at": 403.0,
+    "t_cascade": 408.0,
+    "model_alert": 244.0,
+    "baseline_alert": 303.0
+   },
+   {
+    "run_id": "test-1040",
+    "machine": "M1",
+    "machine_type": "mixer",
+    "fault_type": "agitator_unbalance",
+    "onset": 113.0,
+    "fail_at": 415.0,
+    "t_cascade": 443.0,
+    "model_alert": 424.0,
+    "baseline_alert": 293.0
+   },
+   {
+    "run_id": "test-1045",
+    "machine": "M2",
+    "machine_type": "pump",
+    "fault_type": "filter_clog",
+    "onset": 187.0,
+    "fail_at": 390.0,
+    "t_cascade": 391.0,
+    "model_alert": 399.0,
+    "baseline_alert": null
+   },
+   {
+    "run_id": "test-1050",
+    "machine": "M5",
+    "machine_type": "capper",
+    "fault_type": "chuck_wear",
+    "onset": 162.0,
+    "fail_at": 324.0,
+    "t_cascade": 328.0,
+    "model_alert": 364.0,
+    "baseline_alert": null
+   },
+   {
+    "run_id": "test-1053",
+    "machine": "M2",
+    "machine_type": "pump",
+    "fault_type": "pressure_drop",
+    "onset": 127.0,
+    "fail_at": 333.0,
+    "t_cascade": 334.0,
+    "model_alert": 339.0,
+    "baseline_alert": null
+   },
+   {
+    "run_id": "test-1054",
+    "machine": "M8",
+    "machine_type": "conveyor",
+    "fault_type": "pinion_pitting",
+    "onset": 63.0,
+    "fail_at": 342.0,
+    "t_cascade": 342.0,
+    "model_alert": 349.0,
+    "baseline_alert": null
+   },
+   {
+    "run_id": "test-1056",
+    "machine": "M3",
+    "machine_type": "chiller",
+    "fault_type": "refrigerant_leak",
+    "onset": 143.0,
+    "fail_at": 417.0,
+    "t_cascade": 368.0,
+    "model_alert": 404.0,
+    "baseline_alert": null
+   },
+   {
+    "run_id": "test-1057",
+    "machine": "M9",
+    "machine_type": "compressor",
+    "fault_type": "overheating",
+    "onset": 131.0,
+    "fail_at": 291.0,
+    "t_cascade": 293.0,
+    "model_alert": 299.0,
+    "baseline_alert": null
+   },
+   {
+    "run_id": "test-1059",
+    "machine": "M3",
+    "machine_type": "chiller",
+    "fault_type": "overheating",
+    "onset": 82.0,
+    "fail_at": 299.0,
+    "t_cascade": 311.0,
+    "model_alert": 304.0,
+    "baseline_alert": 212.0
+   }
+  ]
+ },
+ "sudden": {
+  "n_runs": 6,
+  "model": {
+   "flagged": 6,
+   "delay": {
+    "median": 23.0,
+    "p10": 6.5,
+    "values": [
+     44.0,
+     40.0,
+     6.0,
+     9.0,
+     7.0,
+     37.0
+    ]
+   }
+  },
+  "baseline": {
+   "flagged": 0,
+   "delay": {
+    "median": null,
+    "p10": null,
+    "values": []
+   }
+  },
+  "runs": [
+   {
+    "run_id": "test-1003",
+    "machine": "M5",
+    "fault_type": "capper_jam",
+    "fail_at": 80.0,
+    "model_delay": 44.0,
+    "baseline_delay": null
+   },
+   {
+    "run_id": "test-1006",
+    "machine": "M7",
+    "fault_type": "packer_jam",
+    "fail_at": 204.0,
+    "model_delay": 40.0,
+    "baseline_delay": null
+   },
+   {
+    "run_id": "test-1007",
+    "machine": "M4",
+    "fault_type": "bearing_seizure",
+    "fail_at": 143.0,
+    "model_delay": 6.0,
+    "baseline_delay": null
+   },
+   {
+    "run_id": "test-1012",
+    "machine": "M4",
+    "fault_type": "bearing_seizure",
+    "fail_at": 85.0,
+    "model_delay": 9.0,
+    "baseline_delay": null
+   },
+   {
+    "run_id": "test-1027",
+    "machine": "M8",
+    "fault_type": "belt_snap",
+    "fail_at": 167.0,
+    "model_delay": 7.0,
+    "baseline_delay": null
+   },
+   {
+    "run_id": "test-1055",
+    "machine": "M5",
+    "fault_type": "capper_jam",
+    "fail_at": 197.0,
+    "model_delay": 37.0,
+    "baseline_delay": null
+   }
+  ]
+ },
+ "episodic": {
+  "shock": {
+   "n_runs": 5,
+   "model_alerted": 1,
+   "baseline_alerted": 0
+  },
+  "sensor_dropout": {
+   "n_runs": 5,
+   "model_alerted": 0,
+   "baseline_alerted": 0
+  }
+ },
+ "feature_importances": [
+  {
+   "name": "vib_peak",
+   "importance": 0.1839098089822984
+  },
+  {
+   "name": "vib_mean",
+   "importance": 0.09313636291153636
+  },
+  {
+   "name": "press_slope",
+   "importance": 0.07010649425574271
+  },
+  {
+   "name": "temp_slope",
+   "importance": 0.06696996109412892
+  },
+  {
+   "name": "vib_rms",
+   "importance": 0.06413947111380057
+  },
+  {
+   "name": "press_std",
+   "importance": 0.06356997214783142
+  },
+  {
+   "name": "temp_peak",
+   "importance": 0.058616461909930286
+  },
+  {
+   "name": "vib_std",
+   "importance": 0.057520675998761636
+  },
+  {
+   "name": "press_rms",
+   "importance": 0.0574706342624727
+  },
+  {
+   "name": "press_mean",
+   "importance": 0.042667957647200994
+  },
+  {
+   "name": "vib_slope",
+   "importance": 0.041645865554924485
+  },
+  {
+   "name": "temp_rms",
+   "importance": 0.03177441401896867
+  },
+  {
+   "name": "temp_mean",
+   "importance": 0.030282110467832475
+  },
+  {
+   "name": "press_peak",
+   "importance": 0.029627444728550223
+  },
+  {
+   "name": "temp_vib_corr",
+   "importance": 0.019055022315177268
+  },
+  {
+   "name": "energy_std",
+   "importance": 0.01648291586966621
+  },
+  {
+   "name": "energy_peak",
+   "importance": 0.014859481387277248
+  },
+  {
+   "name": "temp_std",
+   "importance": 0.011600732981897654
+  },
+  {
+   "name": "press_kurt",
+   "importance": 0.008606359534519001
+  },
+  {
+   "name": "energy_slope",
+   "importance": 0.0083070983226777
+  },
+  {
+   "name": "vib_kurt",
+   "importance": 0.008158749044994992
+  },
+  {
+   "name": "energy_mean",
+   "importance": 0.006630366848694708
+  },
+  {
+   "name": "load_mean",
+   "importance": 0.005568279122430725
+  },
+  {
+   "name": "energy_rms",
+   "importance": 0.005529689255848772
+  },
+  {
+   "name": "temp_kurt",
+   "importance": 0.002751626963414254
+  },
+  {
+   "name": "energy_kurt",
+   "importance": 0.0010120432594215797
+  }
+ ],
+ "anomaly_training": {
+  "fit_windows": 114648,
+  "validation_windows": 28515,
+  "validation_runs": 40,
+  "threshold": 0.6145755502788633,
+  "threshold_rule": "99th percentile of anomaly scores on healthy validation windows"
+ },
+ "risk_training": {
+  "windows": 95310,
+  "positives": 1608
+ }
+}

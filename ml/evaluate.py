@@ -8,45 +8,31 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import average_precision_score, roc_auc_score
 
-from common import DATA, HORIZON, OUT, load_features, load_pickle, load_runs, risk_windows, write_json
+from common import (DATA, HORIZON, attach_baseline, load_features, load_pickle, load_runs, prf, risk_windows,
+                    score_anomaly, sustained, window_eval_mask, write_json, OUT)
 from figures import save_figures
 
-SUSTAIN = 2  # windows in a row above threshold = a sustained alert (10 sim-minutes at stride 5)
 CASCADE_STATES = {"starved", "blocked", "tripped"}
 
 df, features = load_features("test")
 runs = load_runs("test")
 anom = load_pickle("anomaly.pkl")
 risk = load_pickle("risk.pkl")
-assert anom["features"] == features and risk["features"] == features, "feature list changed: retrain"
-X = df[features].to_numpy()
-df["score"] = -anom["model"].score_samples(X)
-df["risk"] = risk["model"].predict_proba(X)[:, 1]
-df["alert_raw"] = df["score"] >= anom["threshold"]
+assert anom["all_features"] == features and risk["features"] == features, "feature list changed: retrain"
+SUSTAIN = anom["sustain"]  # chosen on validation seeds, applied to model and baseline alike
+df = attach_baseline(df, "test")
 df = df.sort_values(["run_id", "machine", "t_end"]).reset_index(drop=True)
-# Sustained: this window and the previous SUSTAIN - 1 windows of the same machine are all over.
-g = df.groupby(["run_id", "machine"])["alert_raw"]
-df["alert"] = g.transform(lambda s: s.rolling(SUSTAIN, min_periods=SUSTAIN).sum() == SUSTAIN)
-
-base = pd.read_csv(OUT / "baseline_test.csv")
-base_at = base.rename(columns={"t": "t_end", "alarm": "baseline"})
-df = df.merge(base_at, on=["run_id", "machine", "t_end"], how="left")
-df["baseline"] = df["baseline"].fillna(0).astype(bool)
+df["score"], df["threshold"] = score_anomaly(anom, df)
+df["risk"] = risk["model"].predict_proba(df[features].to_numpy())[:, 1]
+df["alert_raw"] = df["score"] >= df["threshold"]
+df["alert"] = sustained(df, "alert_raw", SUSTAIN)
+df["baseline"] = sustained(df, "baseline_raw", SUSTAIN)
 raw = pd.read_csv(DATA / "test.csv", usecols=["run_id", "t", "machine", "run_state", "cause_machine"])
 raw["cause_machine"] = raw["cause_machine"].fillna("")
 
 kind = dict(zip(runs["run_id"], runs["kind"]))
 df["kind"] = df["run_id"].map(kind)
 own = df["run_fault"] != ""
-
-
-def prf(pred: pd.Series, truth: pd.Series) -> dict:
-    tp = int((pred & truth).sum()); fp = int((pred & ~truth).sum())
-    fn = int((~pred & truth).sum()); tn = int((~pred & ~truth).sum())
-    p = tp / (tp + fp) if tp + fp else 0.0
-    r = tp / (tp + fn) if tp + fn else 0.0
-    return {"precision": p, "recall": r, "f1": 2 * p * r / (p + r) if p + r else 0.0,
-            "confusion": {"tp": tp, "fp": fp, "fn": fn, "tn": tn}}
 
 
 def summary(values: list[float]) -> dict:
@@ -62,8 +48,8 @@ def first_model_alert(run_id: str, machine: str, after: float) -> float | None:
 
 
 def first_baseline_alarm(run_id: str, machine: str, after: float) -> float | None:
-    b = base[(base["run_id"] == run_id) & (base["machine"] == machine) & (base["t"] >= after) & (base["alarm"] == 1)]
-    return float(b["t"].iloc[0]) if len(b) else None
+    w = df[(df["run_id"] == run_id) & (df["machine"] == machine) & (df["t_end"] >= after) & df["baseline"]]
+    return float(w["t_end"].iloc[0]) if len(w) else None
 
 
 def episodes(flags: pd.Series) -> int:
@@ -72,8 +58,7 @@ def episodes(flags: pd.Series) -> int:
 
 
 # ---- Gradual faults: window level --------------------------------------------------------------
-sudden_or_dropout_machine = own & df["mode"].isin(["sudden"]) | own & (df["run_fault"] == "sensor_dropout")
-win = df[~sudden_or_dropout_machine & (df["state"] != "failed")]
+win = df[window_eval_mask(df)]
 truth = win["state"] == "degrading"
 window_level = {"n_windows": int(len(win)), "positives": int(truth.sum()),
                 "model": prf(win["alert"], truth), "baseline": prf(win["baseline"], truth)}
@@ -124,13 +109,12 @@ def by_group(key: str) -> list[dict]:
 t0 = int(df["t_end"].min())
 healthy_ids = runs.loc[runs["kind"] == "healthy", "run_id"]
 hw = df[df["run_id"].isin(healthy_ids)]
-hb = base[base["run_id"].isin(healthy_ids) & (base["t"] >= t0)]
 run_len = int(raw["t"].max()) + 1
 plant_days = len(healthy_ids) * (run_len - t0) / 1440
 false_alarms = {
     "plant_sim_days": plant_days, "healthy_runs": int(len(healthy_ids)),
     "model": sum(episodes(s) for _, s in hw.groupby(["run_id", "machine"])["alert"]) / plant_days,
-    "baseline": sum(episodes(s) for _, s in hb.groupby(["run_id", "machine"])["alarm"]) / plant_days,
+    "baseline": sum(episodes(s) for _, s in hw.groupby(["run_id", "machine"])["baseline"]) / plant_days,
 }
 
 # ---- Risk model --------------------------------------------------------------------------------
@@ -164,7 +148,7 @@ episodic = {}
 for f in ["shock", "sensor_dropout"]:
     ids = runs[runs["fault_type"] == f]
     m = [bool(df[(df["run_id"] == r.run_id) & (df["machine"] == r.machine)]["alert"].any()) for r in ids.itertuples()]
-    b = [bool(base[(base["run_id"] == r.run_id) & (base["machine"] == r.machine)]["alarm"].any()) for r in ids.itertuples()]
+    b = [bool(df[(df["run_id"] == r.run_id) & (df["machine"] == r.machine)]["baseline"].any()) for r in ids.itertuples()]
     episodic[f] = {"n_runs": int(len(ids)), "model_alerted": int(sum(m)), "baseline_alerted": int(sum(b))}
 
 importances = sorted(({"name": n, "importance": float(v)} for n, v in zip(features, risk["model"].feature_importances_)),
@@ -176,9 +160,10 @@ metrics = {
     "units": "sim-minutes (1 sample = 1 sim-minute)",
     "setup": {"test_seeds": [int(runs["seed"].min()), int(runs["seed"].max())],
               "test_runs": runs["kind"].value_counts().to_dict(), "sustain_windows": SUSTAIN,
-              "anomaly_threshold": anom["threshold"], "risk_horizon": HORIZON,
-              "alert_rule": f"anomaly score at or above the threshold in {SUSTAIN} consecutive windows",
-              "baseline_rule": "fixed vibration and temperature limits with 5-sample persistence (src/sim/baseline-alarm.ts)"},
+              "model_version": "v2", "risk_horizon": HORIZON,
+              "anomaly_thresholds": {r: {"default": anom[r]["default"], **anom[r]["thresholds"]} for r in ("running", "idle")},
+              "alert_rule": f"anomaly score at or above its machine type's threshold (running forest, or the idle check when the machine did not run the whole window) in {SUSTAIN} consecutive windows",
+              "baseline_rule": f"fixed vibration and temperature limits (src/sim/baseline-alarm.ts), alarm active at the window end in {SUSTAIN} consecutive windows"},
     "gradual": {"window_level": window_level,
                 "events": {"n": int(len(ev)), "model": lead_block("model_alert"), "baseline": lead_block("baseline_alert")},
                 "false_alarms_per_day": false_alarms, "risk": risk_metrics,

@@ -41,51 +41,52 @@ function EmptyState() {
   );
 }
 
-type Row = [string, string, string];
+type Row = [string, (x: Metrics) => string, (x: Metrics) => string];
+
+const ROWS: Row[] = [
+  ['Window precision', (x) => pct(x.gradual.window_level.model.precision), (x) => pct(x.gradual.window_level.baseline.precision)],
+  ['Window recall', (x) => pct(x.gradual.window_level.model.recall), (x) => pct(x.gradual.window_level.baseline.recall)],
+  ['Window F1', (x) => dec(x.gradual.window_level.model.f1), (x) => dec(x.gradual.window_level.baseline.f1)],
+  ['Gradual faults detected before failure', (x) => `${x.gradual.events.model.detected} of ${x.gradual.events.n}`, (x) => `${x.gradual.events.baseline.detected} of ${x.gradual.events.n}`],
+  ['Lead time, median', (x) => mins(x.gradual.events.model.lead_time.median), (x) => mins(x.gradual.events.baseline.lead_time.median)],
+  ['Lead time, 10th percentile', (x) => mins(x.gradual.events.model.lead_time.p10), (x) => mins(x.gradual.events.baseline.lead_time.p10)],
+  ['Plant-level lead time, median', (x) => mins(x.gradual.events.model.plant_lead_time.median), (x) => mins(x.gradual.events.baseline.plant_lead_time.median)],
+  ['False alarms per sim-day (healthy runs)', (x) => dec(x.gradual.false_alarms_per_day.model, 2), (x) => dec(x.gradual.false_alarms_per_day.baseline, 2)],
+  ['Sudden stops flagged', (x) => `${x.sudden.model.flagged} of ${x.sudden.n_runs}`, (x) => `${x.sudden.baseline.flagged} of ${x.sudden.n_runs}`],
+  ['Sudden stop detection delay, median', (x) => mins(x.sudden.model.delay.median), (x) => mins(x.sudden.baseline.delay.median)],
+  ['Shock runs with an alert (should be 0)', (x) => `${x.episodic['shock']?.model_alerted ?? '—'}`, (x) => `${x.episodic['shock']?.baseline_alerted ?? '—'}`],
+];
 
 function Comparison({ m }: { m: Metrics }) {
-  const w = m.gradual.window_level;
-  const e = m.gradual.events;
-  const fa = m.gradual.false_alarms_per_day;
-  const s = m.sudden;
-  const shock = m.episodic['shock'];
-  const rows: Row[] = [
-    ['Window precision', pct(w.model.precision), pct(w.baseline.precision)],
-    ['Window recall', pct(w.model.recall), pct(w.baseline.recall)],
-    ['Window F1', dec(w.model.f1), dec(w.baseline.f1)],
-    [`Gradual faults detected before failure (of ${e.n})`, `${e.model.detected} (${pct(e.model.recall)})`, `${e.baseline.detected} (${pct(e.baseline.recall)})`],
-    ['Lead time, median', mins(e.model.lead_time.median), mins(e.baseline.lead_time.median)],
-    ['Lead time, 10th percentile', mins(e.model.lead_time.p10), mins(e.baseline.lead_time.p10)],
-    ['Plant-level lead time, median', mins(e.model.plant_lead_time.median), mins(e.baseline.plant_lead_time.median)],
-    [`False alarms per sim-day (${fa.healthy_runs} healthy runs)`, dec(fa.model, 2), dec(fa.baseline, 2)],
-    [`Sudden stops flagged (of ${s.n_runs})`, String(s.model.flagged), String(s.baseline.flagged)],
-    ['Sudden stop detection delay, median', mins(s.model.delay.median), mins(s.baseline.delay.median)],
-  ];
-  if (shock) rows.push([`Shock runs with an alert (of ${shock.n_runs}, should be 0)`, String(shock.model_alerted), String(shock.baseline_alerted)]);
+  const v1 = m.v1;
   return (
     <Card title="Baseline vs model" eyebrow="Gradual and sudden faults">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[30rem] text-sm">
+        <table className="w-full min-w-[40rem] text-sm">
           <thead>
             <tr className="border-b border-line text-left text-xs text-muted">
               <th className="py-2 pr-3 font-medium">Measure</th>
-              <th className="py-2 pr-3 text-right font-medium">Anomaly model</th>
-              <th className="py-2 text-right font-medium">Baseline</th>
+              <th className="py-2 pr-3 text-right font-medium">Model {m.setup.model_version ?? ''}</th>
+              <th className="py-2 pr-3 text-right font-medium">Baseline</th>
+              {v1 && <th className="py-2 pr-3 text-right font-medium">Model v1</th>}
+              {v1 && <th className="py-2 text-right font-medium">Baseline (v1 rule)</th>}
             </tr>
           </thead>
           <tbody>
-            {rows.map(([k, a, b]) => (
+            {ROWS.map(([k, a, b]) => (
               <tr key={k} className="border-b border-line/60 last:border-0">
                 <td className="py-2 pr-3 text-ink">{k}</td>
-                <td className="num py-2 pr-3 text-right text-ink">{a}</td>
-                <td className="num py-2 text-right text-ink">{b}</td>
+                <td className="num py-2 pr-3 text-right text-ink">{a(m)}</td>
+                <td className="num py-2 pr-3 text-right text-ink">{b(m)}</td>
+                {v1 && <td className="num py-2 pr-3 text-right text-muted">{a(v1)}</td>}
+                {v1 && <td className="num py-2 text-right text-muted">{b(v1)}</td>}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       <p className="mt-3 text-xs text-muted">
-        Model alert: {m.setup.alert_rule}. Baseline: {m.setup.baseline_rule}. Lead times are before failure; plant-level lead time runs from the first alert on the faulty machine to the first other machine starving, blocking or tripping (negative = after).
+        Model alert: {m.setup.alert_rule}. Baseline: {m.setup.baseline_rule}.{v1 && ` v1 columns: the first model (one forest, single threshold, ${v1.setup.alert_rule}) and the baseline with its own 5-sample persistence.`} Lead times are before failure; plant-level lead time runs from the first alert on the faulty machine to the first other machine starving, blocking or tripping (negative = after).
       </p>
     </Card>
   );
@@ -164,7 +165,7 @@ function Report({ m }: { m: Metrics }) {
         <div className="flex items-start gap-3 text-sm text-muted">
           <Info aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
           <p>
-            Both models were trained on simulated runs (seeds 1 to 200) and measured on {Object.values(m.setup.test_runs).reduce((a, b) => a + b, 0)} held-out simulated runs (seeds {m.setup.test_seeds[0]} to {m.setup.test_seeds[1]}) that were never used for training or tuning. The alert threshold ({dec(m.setup.anomaly_threshold, 4)}) is the 99th percentile of anomaly scores on healthy validation windows from the training seeds. These are held-out simulated runs, not a claim about real machines.
+            Both models were trained on simulated runs (seeds 1 to 200) and measured on {Object.values(m.setup.test_runs).reduce((a, b) => a + b, 0)} held-out simulated runs (seeds {m.setup.test_seeds[0]} to {m.setup.test_seeds[1]}) that were never used for training or tuning. Alert thresholds are the 99th percentile of anomaly scores on healthy validation windows from the training seeds (per machine type in v2), and the persistence rule was also chosen on those validation windows. These are held-out simulated runs, not a claim about real machines.
           </p>
         </div>
       </Card>

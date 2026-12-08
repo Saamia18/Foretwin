@@ -4,13 +4,14 @@ import json
 
 import numpy as np
 
-from common import MODELS, OUT, SEED, load_features, load_pickle, write_json
+from common import MODELS, OUT, ROOT, SEED, load_features, load_pickle, write_json
 
 anom = load_pickle("anomaly.pkl")
 risk = load_pickle("risk.pkl")
-features = anom["features"]
-iforest = anom["model"]
-n_features = len(features)
+features = anom["all_features"]
+anom_features = anom["features"]
+feature_index = [features.index(f) for f in anom_features]
+n_features = len(anom_features)
 
 
 def tree_arrays(t, feature_map=None) -> dict:
@@ -21,18 +22,24 @@ def tree_arrays(t, feature_map=None) -> dict:
             "left": t.children_left.astype(int).tolist(), "right": t.children_right.astype(int).tolist()}
 
 
-anomaly_trees = []
-for est, feats in zip(iforest.estimators_, iforest.estimators_features_):
-    fm = None if len(feats) == n_features else feats
-    d = tree_arrays(est.tree_, fm)
-    d["n_node_samples"] = est.tree_.n_node_samples.astype(int).tolist()
-    anomaly_trees.append(d)
+def forest(regime: str) -> dict:
+    iforest = anom[regime]["model"]
+    trees = []
+    for est, feats in zip(iforest.estimators_, iforest.estimators_features_):
+        d = tree_arrays(est.tree_, None if len(feats) == n_features else feats)
+        d["n_node_samples"] = est.tree_.n_node_samples.astype(int).tolist()
+        trees.append(d)
+    return {"max_samples": int(iforest.max_samples_), "default_threshold": anom[regime]["default"],
+            "thresholds": anom[regime]["thresholds"], "trees": trees}
+
+
 write_json(MODELS / "anomaly.json", {
-    "kind": "isolation_forest", "features": features, "max_samples": int(iforest.max_samples_),
-    "threshold": anom["threshold"],
+    "kind": "isolation_forest_pair", "version": "v2", "features": features,
+    "feature_index": feature_index, "model_features": anom_features, "sustain": anom["sustain"],
+    "regimes": {"running": forest("running"), "idle": forest("idle")},
+    "regime_rule": "running forest when the machine ran in every sample of the window, otherwise the idle forest",
     "normaliser": "c(max_samples) = 2 H(max_samples - 1) - 2 (max_samples - 1) / max_samples",
-    "note": "Inputs are cast to float32 before comparing with thresholds (x <= threshold goes left), as in scikit-learn.",
-    "trees": anomaly_trees,
+    "note": "Tree feature indices refer to model_features (x[feature_index[i]]). Inputs are cast to float32 before comparing with thresholds (x <= threshold goes left), as in scikit-learn. Alert after `sustain` consecutive windows at or above the machine type's threshold (default_threshold when the type is not listed).",
 })
 
 risk_trees = []
@@ -58,6 +65,9 @@ write_json(MODELS / "features.json", {
 metrics = json.loads((OUT / "metrics.json").read_text(encoding="utf-8"))
 metrics["anomaly_training"] = json.loads((OUT / "anomaly_train.json").read_text(encoding="utf-8"))
 metrics["risk_training"] = json.loads((OUT / "risk_train.json").read_text(encoding="utf-8"))
+v1 = ROOT / "ml" / "v1_metrics.json"
+if v1.exists():
+    metrics["v1"] = json.loads(v1.read_text(encoding="utf-8"))
 rc = OUT / "rootcause.json"
 if rc.exists():
     metrics["rootcause"] = json.loads(rc.read_text(encoding="utf-8"))
@@ -67,7 +77,8 @@ df, _ = load_features("test")
 rows = df.sample(n=200, random_state=SEED)[features].to_numpy()
 write_json(OUT / "parity.json", {
     "features": features, "rows": rows.tolist(),
-    "anomaly": (-iforest.score_samples(rows)).tolist(),
+    "anomaly_running": (-anom["running"]["model"].score_samples(rows[:, feature_index])).tolist(),
+    "anomaly_idle": (-anom["idle"]["model"].score_samples(rows[:, feature_index])).tolist(),
     "risk": risk["model"].predict_proba(rows)[:, 1].tolist(),
 })
 sizes = {f.name: f.stat().st_size // 1024 for f in MODELS.glob("*.json")}

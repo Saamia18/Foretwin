@@ -14,6 +14,7 @@ import { DATA, readRuns } from './lib/rawData';
 const LABEL_COLS = [
   'run_id', 'seed', 'run_kind', 'machine', 'machine_type', 't_end',
   'state', 'fail_120', 'ttf', 'fault_type', 'run_fault', 'mode', 'cause_machine', 'run_state', 'onset', 'fail_at',
+  'running_frac',
 ];
 
 const f = (v: number) => (Number.isFinite(v) ? String(Number(v.toPrecision(8))) : '');
@@ -29,11 +30,14 @@ for (const split of ['train', 'test'] as const) {
         const last = series[end]!;
         const ttf = last.ttf === '' ? null : Number(last.ttf);
         const fail120 = ttf !== null && ttf <= LABELS.riskHorizon ? 1 : 0;
-        const feats = windowFeatures(series.slice(end - WINDOW + 1, end + 1), m);
+        const win = series.slice(end - WINDOW + 1, end + 1);
+        const feats = windowFeatures(win, m);
+        // Share of the window's samples where the machine was running (not starved, blocked, tripped or failed).
+        const runningFrac = win.filter((s) => s.runState === 'running').length / win.length;
         out.push([
           run.runId, run.seed, run.kind, m, MACHINES[m].type, last.t,
           last.state, fail120, ttf ?? '', last.faultType, own ? run.faultType : '', own ? run.mode : '', last.cause, last.runState,
-          own ? run.onset : '', own ? run.failAt : '',
+          own ? run.onset : '', own ? run.failAt : '', f(runningFrac),
           ...feats.map(f),
         ].join(','));
       }

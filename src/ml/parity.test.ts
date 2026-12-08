@@ -16,7 +16,8 @@ const ready = files.every((f) => existsSync(join(process.cwd(), f)));
 interface Parity {
   features: string[];
   rows: number[][];
-  anomaly: number[];
+  anomaly_running: number[];
+  anomaly_idle: number[];
   risk: number[];
 }
 
@@ -40,8 +41,9 @@ describe.skipIf(!ready)('parity with scikit-learn (run npm run ml first)', () =>
     expect(parity!.rows).toHaveLength(200);
   });
 
-  it('Isolation Forest scores: max |diff| < 1e-6', () => {
-    const diff = Math.max(...parity!.rows.map((r, i) => Math.abs(anomalyScore(anomaly!, r) - parity!.anomaly[i]!)));
+  it.each(['running', 'idle'] as const)('Isolation Forest scores (%s forest): max |diff| < 1e-6', (regime) => {
+    const want = regime === 'running' ? parity!.anomaly_running : parity!.anomaly_idle;
+    const diff = Math.max(...parity!.rows.map((r, i) => Math.abs(anomalyScore(anomaly!, r, regime) - want[i]!)));
     expect(diff).toBeLessThan(1e-6);
   });
 
