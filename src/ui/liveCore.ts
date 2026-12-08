@@ -53,7 +53,8 @@ export function createCore(name: ScenarioName = 'healthy', seed = LIVE_SEED, spe
   let state = initFactory(seed, scenario);
   let last = stepFactory(state, scenario);
   state = last.state;
-  for (let i = 1; i < startSample(scenario); i++) {
+  // The first published sample is the start sample itself (for a sudden fault, the stop).
+  for (let i = 1; i <= startSample(scenario); i++) {
     last = stepFactory(state, scenario);
     state = last.state;
   }

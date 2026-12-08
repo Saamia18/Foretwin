@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo } from 'react';
 import { ArrowRight, Box, ShieldCheck } from 'lucide-react';
 import { MACHINES, MATERIAL_CHAIN } from '../../sim';
 import { demoVisuals } from '../../three/demo';
@@ -33,19 +33,25 @@ function useSceneData() {
   const live = useLiveSim((s) => s.scene);
   useEffect(() => {
     if (frozen) return;
-    useLiveSim.getState().start(isScenarioName(mode) ? mode : 'healthy');
+    const sim = useLiveSim.getState();
+    sim.start(isScenarioName(mode) ? mode : 'healthy');
+    // A demo scenario holds at its key moment until the 3D scene is on screen, so "0 s" is the event.
+    if (isScenarioName(mode)) sim.pause();
     return runLiveLoop({ debug: mode !== null });
   }, [frozen, mode]);
-  return frozen ?? live;
+  const onReady = useCallback(() => {
+    if (!frozen && useLiveSim.getState().paused) useLiveSim.getState().resume();
+  }, [frozen]);
+  return { scene: frozen ?? live, onReady };
 }
 
 export function TwinPage() {
-  const visuals = useSceneData();
+  const { scene: visuals, onReady } = useSceneData();
   return (
     <TwoPane
       scene={
         <Suspense fallback={<ScenePlaceholder />}>
-          <FactoryScene machines={visuals.machines} edges={visuals.edges} plant={visuals.plant} />
+          <FactoryScene machines={visuals.machines} edges={visuals.edges} plant={visuals.plant} onReady={onReady} />
         </Suspense>
       }
     >

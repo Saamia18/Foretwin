@@ -7,7 +7,8 @@ describe('live simulator core', () => {
     const c = createCore('filler-stop');
     const f = c.scenario.faults[0]!;
     expect(startSample(c.scenario)).toBe(machineFailureTime(c.scenario.faults, f.machine));
-    expect(c.state.t).toBe(startSample(c.scenario));
+    expect(c.last.plant.t).toBe(startSample(c.scenario));
+    expect(c.last.samples.find((s) => s.machine === f.machine)!.runState).toBe('failed');
   });
 
   it('steps once per second at 1x, 30 per second at 30x, none while paused', () => {

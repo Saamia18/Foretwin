@@ -13,7 +13,8 @@
     "gen:data": "tsx scripts/gen-dataset.ts",
     "gen:features": "tsx scripts/gen-features.ts",
     "ml": "node scripts/run-ml.mjs",
-    "qa:shots": "node scripts/qa-shots.mjs"
+    "qa:shots": "node scripts/qa-shots.mjs",
+    "qa:seq": "node scripts/qa-sequence.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",

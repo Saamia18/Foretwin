@@ -1,3 +1,4 @@
+import { Route as RouteIcon, Square } from 'lucide-react';
 import { Toggle } from '../ui/components/Toggle';
 import { cx } from '../ui/cx';
 import { focus, useSceneStore } from './sceneStore';
@@ -9,7 +10,8 @@ const VIEWS: Array<{ view: ViewName; label: string; short: string }> = [
 ];
 
 /** Overlay controls: X-ray (gearbox casing, mixer tank) and the view selector (overview and the three zones). */
-export function SceneControls({ className }: { className?: string }) {
+export function SceneControls({ className, reduced = false }: { className?: string; reduced?: boolean }) {
+  const following = useSceneStore((s) => s.following);
   const xray = useSceneStore((s) => s.xray);
   const setXray = useSceneStore((s) => s.setXray);
   const view = useSceneStore((s) => s.view);
@@ -33,6 +35,23 @@ export function SceneControls({ className }: { className?: string }) {
           </button>
         ))}
       </div>
+      <button
+        type="button"
+        onClick={() => {
+          const s = useSceneStore.getState();
+          // Under reduced motion there is no glide: jump straight to the line view.
+          if (reduced) focus('line');
+          else if (s.following) s.stopFollow();
+          else s.startFollow();
+        }}
+        aria-pressed={following}
+        title="Follow the bottle from mixer to pallet"
+        className="flex h-9 items-center gap-1.5 rounded-pill border border-line bg-panel/90 px-3 text-xs font-medium text-ink shadow-soft backdrop-blur-sm transition duration-200 ease-out hover:bg-inset focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink"
+      >
+        {following ? <Square aria-hidden className="h-3.5 w-3.5" /> : <RouteIcon aria-hidden className="h-3.5 w-3.5" />}
+        <span className="hidden sm:inline">{following ? 'Stop following' : 'Follow the bottle'}</span>
+        <span className="sr-only sm:hidden">{following ? 'Stop following' : 'Follow the bottle'}</span>
+      </button>
       <div className="flex h-9 items-center rounded-pill border border-line bg-panel/90 px-3 shadow-soft backdrop-blur-sm">
         <Toggle label="X-ray" checked={xray} onChange={setXray} className="gap-2.5" />
       </div>

@@ -9,6 +9,7 @@ import { Base } from './Base';
 import { Conveyor } from './Conveyor';
 import { Pipes } from './Pipes';
 import { CameraRig } from './CameraRig';
+import { FollowCamera } from './FollowCamera';
 import { FpsOverlay, FpsProbe } from './FpsOverlay';
 import { Labels } from './Labels';
 import { Minimap } from './Minimap';
@@ -21,6 +22,7 @@ import { conveyorEmitter } from './process/emitters';
 import { fillerEmitter } from './process/fillerEmitter';
 import { prepEmitter } from './process/prepEmitter';
 import { finishEmitter } from './process/finishEmitter';
+import { failureEmitter } from './process/failureEmitter';
 import { MotionDriver, initMotion, type MachineMotion } from './process/MotionDriver';
 import type { BeltMotion } from './process/motion';
 import { MACHINE_IDS } from '../sim/types';
@@ -48,10 +50,12 @@ export interface FactorySceneProps {
   machines: MachineVisuals;
   edges: EdgeVisuals;
   plant: PlantVisual;
+  /** Called once when the scene has rendered its first frames. */
+  onReady?: () => void;
   className?: string;
 }
 
-export default function FactoryScene({ machines, edges, plant, className }: FactorySceneProps) {
+export default function FactoryScene({ machines, edges, plant, onReady, className }: FactorySceneProps) {
   const reduced = useReducedMotion();
   const machinesRef = useRef(machines);
   machinesRef.current = machines;
@@ -61,7 +65,7 @@ export default function FactoryScene({ machines, edges, plant, className }: Fact
   plantRef.current = plant;
   const beltRef = useRef<BeltMotion>({ speed: 0, travel: 0 });
   const motionRef = useRef<MachineMotion>(initMotion(machines));
-  const emitters = useMemo(() => [conveyorEmitter(), fillerEmitter(), prepEmitter(), finishEmitter()], []);
+  const emitters = useMemo(() => [conveyorEmitter(), fillerEmitter(), prepEmitter(), finishEmitter(), failureEmitter()], []);
   const [ready, setReady] = useState(false);
   const [canvasHex] = useState(() => tokenHex('canvas'));
   const [showFps] = useState(fpsEnabled);
@@ -84,7 +88,14 @@ export default function FactoryScene({ machines, edges, plant, className }: Fact
         <fog attach="fog" args={[canvasHex, 30, 80]} />
         {showFps && <FpsProbe target={fpsRef} />}
         <FrameloopManager reduced={reduced} machines={machines} edges={edges} />
-        {!ready && <ReadySignal onReady={() => setReady(true)} />}
+        {!ready && (
+          <ReadySignal
+            onReady={() => {
+              setReady(true);
+              onReady?.();
+            }}
+          />
+        )}
         <MotionDriver machines={machinesRef} motion={motionRef} reduced={reduced} />
         <Lights />
         <Base />
@@ -97,8 +108,9 @@ export default function FactoryScene({ machines, edges, plant, className }: Fact
         <ProcessSystem machines={machinesRef} edges={edgesRef} plant={plantRef} belt={beltRef} motion={motionRef} emitters={emitters} reduced={reduced} />
         <Labels machines={machines} />
         <CameraRig reduced={reduced} />
+        {!reduced && <FollowCamera />}
       </Canvas>
-      <SceneControls className="absolute right-3 top-3 z-30 max-sm:left-3 max-sm:justify-end" />
+      <SceneControls reduced={reduced} className="absolute right-3 top-3 z-30 max-sm:left-3 max-sm:justify-end" />
       <Minimap machines={machines} className="absolute bottom-3 left-3 z-30 w-28 sm:w-52" />
       {showFps && <FpsOverlay target={fpsRef} />}
     </div>

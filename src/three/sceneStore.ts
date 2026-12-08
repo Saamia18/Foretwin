@@ -10,6 +10,10 @@ interface SceneState {
   /** Jump instead of fly (initial URL view, reduced motion). */
   instant: boolean;
   xray: boolean;
+  /** "Follow the bottle" camera glide in progress. */
+  following: boolean;
+  startFollow: () => void;
+  stopFollow: () => void;
   focus: (view: ViewName, opts?: { instant?: boolean }) => void;
   setXray: (on: boolean) => void;
 }
@@ -19,7 +23,11 @@ export const useSceneStore = create<SceneState>((set, get) => ({
   flyId: 0,
   instant: true,
   xray: initialXray(),
-  focus: (view, opts) => set({ view, flyId: get().flyId + 1, instant: opts?.instant ?? false }),
+  following: false,
+  startFollow: () => set({ following: true }),
+  // Hands back to the line view at the end (or when stopped).
+  stopFollow: () => set({ following: false, view: 'line', flyId: get().flyId + 1, instant: false }),
+  focus: (view, opts) => set({ view, following: false, flyId: get().flyId + 1, instant: opts?.instant ?? false }),
   setXray: (xray) => set({ xray }),
 }));
 
