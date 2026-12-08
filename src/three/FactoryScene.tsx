@@ -16,8 +16,10 @@ import { fpsEnabled } from './params';
 import { SceneControls } from './SceneControls';
 import { FrameloopManager, desiredFrameloop, useReducedMotion } from './hooks';
 import { Lights } from './Lights';
-import { BottleSystem } from './process/BottleSystem';
+import { ProcessSystem } from './process/ProcessSystem';
 import { conveyorEmitter } from './process/emitters';
+import { fillerEmitter } from './process/fillerEmitter';
+import { MotionDriver, initMotion, type MachineMotion } from './process/MotionDriver';
 import type { BeltMotion } from './process/motion';
 import { MACHINE_IDS } from '../sim/types';
 import { Machine } from './machines/Machine';
@@ -56,7 +58,8 @@ export default function FactoryScene({ machines, edges, plant, className }: Fact
   const plantRef = useRef(plant);
   plantRef.current = plant;
   const beltRef = useRef<BeltMotion>({ speed: 0, travel: 0 });
-  const emitters = useMemo(() => [conveyorEmitter()], []);
+  const motionRef = useRef<MachineMotion>(initMotion(machines));
+  const emitters = useMemo(() => [conveyorEmitter(), fillerEmitter()], []);
   const [ready, setReady] = useState(false);
   const [canvasHex] = useState(() => tokenHex('canvas'));
   const [showFps] = useState(fpsEnabled);
@@ -80,15 +83,16 @@ export default function FactoryScene({ machines, edges, plant, className }: Fact
         {showFps && <FpsProbe target={fpsRef} />}
         <FrameloopManager reduced={reduced} machines={machines} edges={edges} />
         {!ready && <ReadySignal onReady={() => setReady(true)} />}
+        <MotionDriver machines={machinesRef} motion={motionRef} reduced={reduced} />
         <Lights />
         <Base />
         {MACHINE_IDS.map((id) => (
-          <Machine key={id} id={id} machines={machinesRef} edges={edgesRef} reduced={reduced} />
+          <Machine key={id} id={id} machines={machinesRef} edges={edgesRef} plant={plantRef} motion={motionRef} reduced={reduced} />
         ))}
         <Pucks machines={machinesRef} reduced={reduced} />
         <Pipes />
         <Conveyor machines={machinesRef} belt={beltRef} reduced={reduced} />
-        <BottleSystem machines={machinesRef} edges={edgesRef} plant={plantRef} belt={beltRef} emitters={emitters} reduced={reduced} />
+        <ProcessSystem machines={machinesRef} edges={edgesRef} plant={plantRef} belt={beltRef} motion={motionRef} emitters={emitters} reduced={reduced} />
         <Labels machines={machines} />
         <CameraRig reduced={reduced} />
       </Canvas>

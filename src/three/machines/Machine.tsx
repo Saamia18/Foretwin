@@ -13,7 +13,9 @@ import { glass, ownMaterials, resolveMaterial } from '../materials';
 import { MACHINES_LAYOUT } from '../plantLayout';
 import { useSceneStore } from '../sceneStore';
 import { shellFor, type MatKey } from '../shells';
-import type { EdgeVisuals, MachineVisuals } from '../types';
+import type { MachineMotion } from '../process/MotionDriver';
+import type { EdgeVisuals, MachineVisuals, PlantVisual } from '../types';
+import { ANIMATORS } from './animators';
 import { useMachineFx } from './useMachineFx';
 
 const ringGeo = new PlaneGeometry(1, 1);
@@ -30,27 +32,35 @@ export interface MachineProps {
   id: MachineId;
   machines: MutableRefObject<MachineVisuals>;
   edges: MutableRefObject<EdgeVisuals>;
+  plant: MutableRefObject<PlantVisual>;
+  motion: MutableRefObject<MachineMotion>;
   reduced: boolean;
 }
 
-export function Machine({ id, machines, edges, reduced }: MachineProps) {
+export function Machine({ id, machines, edges, plant, motion, reduced }: MachineProps) {
   const shell = shellFor(MACHINES[id].type);
   const fx = useMachineFx(id, machines, reduced);
   const own = useMemo(ownMaterials, []);
   const xray = useSceneStore((s) => s.xray);
   const keyed = useRef<Record<string, Group | null>>({});
+  const mem = useRef<Record<string, number>>({});
+  const animate = ANIMATORS[MACHINES[id].type];
   const slot = MACHINES_LAYOUT[id];
   xrayGlass ??= glass(0.22);
   const body = xray && shell.xrayGlass ? xrayGlass : fx.body;
   const levelEdge = shell.level ? (shell.level.edge === 'in' ? inboundMaterial(id) : outboundMaterial(id))?.id : undefined;
 
-  useFrame(() => {
+  useFrame((state, dt) => {
     // Liquid level follows the simulator buffer feeding (or fed by) this machine.
     if (shell.level && levelEdge) {
       const g = keyed.current[shell.level.key];
       const fill = edges.current[levelEdge]?.fill ?? 0;
       if (g) g.scale.y = Math.max(0.001, Math.min(1, fill)) * shell.level.height;
     }
+    animate?.({
+      keyed: keyed.current, v: machines.current[id], spin: motion.current[id], edges: edges.current, plant: plant.current,
+      own, dt: Math.min(dt, 0.1), t: state.clock.elapsedTime, reduced, mem: mem.current,
+    });
   });
 
   return (

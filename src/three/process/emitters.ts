@@ -9,12 +9,26 @@ import type { QueueSpec } from '../queueLayout';
 import type { EdgeVisuals, MachineVisuals, PlantVisual } from '../types';
 import type { BottlePool } from './bottlePool';
 import { segmentLayout, stepGap, type Gap } from './flowLayout';
+import type { Camera } from 'three';
+import type { InstanceWriter } from './instances';
+import type { MachineMotion } from './MotionDriver';
 import type { BeltMotion } from './motion';
 
 export const BELT_Y = CONVEYOR.height + 0.01;
 
+export interface FxPools {
+  streams: InstanceWriter;
+  beads: InstanceWriter;
+  puffs: InstanceWriter;
+  cartons: InstanceWriter;
+  markers: InstanceWriter;
+}
+
 export interface EmitContext {
   pool: BottlePool;
+  fx: FxPools;
+  motion: MachineMotion;
+  camera: Camera;
   machines: MachineVisuals;
   edges: EdgeVisuals;
   plant: PlantVisual;
