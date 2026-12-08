@@ -1,21 +1,64 @@
-/** Placeholder visuals until the simulator is wired in. Pure data, no three.js import. */
-import type { MachineVisuals } from './types';
+/**
+ * Placeholder visuals until the live simulator is wired in. Built from the simulator's roster,
+ * graph and initial plant state (buffers at their targets), so it never disagrees with them.
+ * Pure data, no three.js import.
+ */
+import { BUFFERS, SIM, type MaterialEdgeId } from '../sim/config';
+import { EDGES, MATERIAL_CHAIN, ROLES } from '../sim/graph';
+import { initPlant } from '../sim/plant';
+import { MACHINE_IDS, type MachineId } from '../sim/types';
+import type { EdgeVisuals, MachineVisual, MachineVisuals } from './types';
 
-const CALM: MachineVisuals = {
-  M1: { status: 'normal', heat: 0.18, vibration: 0.1 },
-  M2: { status: 'normal', heat: 0.12, vibration: 0.1 },
-  M3: { status: 'normal', heat: 0.2, vibration: 0.1 },
-  M4: { status: 'normal', heat: 0.16, vibration: 0.1 },
-};
+const SPEED = 0.7;
+const RUNNING: MachineVisual = { status: 'normal', runState: 'running', throughput: SPEED, heat: 0.18, vibration: 0.1 };
 
-/** "#/?demo=states" shows one machine in each non-normal status, for visual review. */
-const STATES: MachineVisuals = {
-  M1: { status: 'watch', heat: 0.4, vibration: 0.35 },
-  M2: { status: 'stopped', heat: 0.05, vibration: 0 },
-  M3: { status: 'warning', heat: 0.65, vibration: 0.6 },
-  M4: { status: 'critical', heat: 0.95, vibration: 0.9 },
-};
+export interface SceneData {
+  machines: MachineVisuals;
+  edges: EdgeVisuals;
+}
 
-export function demoVisuals(mode: string | null): MachineVisuals {
-  return mode === 'states' ? STATES : CALM;
+function calm(): SceneData {
+  const plant = initPlant(SIM.defaultAmbient);
+  const machines = {} as MachineVisuals;
+  for (const id of MACHINE_IDS) machines[id] = { ...RUNNING };
+  const edges = {} as EdgeVisuals;
+  for (const e of EDGES) {
+    if (e.kind === 'material') {
+      const id = e.id as MaterialEdgeId;
+      edges[e.id] = { fill: plant.buffers[id] / BUFFERS[id].minutes };
+    } else {
+      edges[e.id] = { fill: e.kind === 'carrier' ? SPEED : 1 };
+    }
+  }
+  return { machines, edges };
+}
+
+/**
+ * "#/?demo=states": a frozen moment of a filler failure for visual review. The filler has failed;
+ * upstream machines are blocked (full buffers), downstream ones starved (empty buffers), the last one
+ * stopped; the utilities show watch and warning.
+ */
+function states(): SceneData {
+  const { machines, edges } = calm();
+  const set = (id: MachineId, v: Partial<MachineVisual>) => (machines[id] = { ...machines[id], ...v });
+  const k = MATERIAL_CHAIN.indexOf(ROLES.chilled);
+  MATERIAL_CHAIN.forEach((id, i) => {
+    if (i < k) set(id, { runState: 'blocked', throughput: 0 });
+    if (i > k) set(id, { runState: 'starved', throughput: 0 });
+  });
+  set(ROLES.chilled, { status: 'critical', runState: 'failed', throughput: 0, heat: 0.95, vibration: 0.9 });
+  set(MATERIAL_CHAIN[k + 2]!, { status: 'watch' });
+  set(MATERIAL_CHAIN[MATERIAL_CHAIN.length - 1]!, { status: 'stopped', runState: 'tripped' });
+  set(ROLES.chiller, { status: 'warning', heat: 0.65, vibration: 0.6 });
+  set(ROLES.airSource, { status: 'watch', heat: 0.4, vibration: 0.35 });
+  for (const e of EDGES) {
+    if (e.kind !== 'material') continue;
+    const i = MATERIAL_CHAIN.indexOf(e.to);
+    edges[e.id] = { fill: i <= k ? 1 : i === MATERIAL_CHAIN.length - 1 ? 0.15 : 0 };
+  }
+  return { machines, edges };
+}
+
+export function demoVisuals(mode: string | null): SceneData {
+  return mode === 'states' ? states() : calm();
 }

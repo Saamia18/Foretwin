@@ -17,15 +17,18 @@ const IGNORED = /GL Driver Message .*GPU stall due to ReadPixels/;
 const BASE = `http://localhost:${PORT}/`;
 const OUT = resolve('qa');
 
-// Accepts '#/learn', '/learn' or 'learn' (bare names avoid Git Bash rewriting '#/' as a path).
-const toHash = (arg) => (arg.startsWith('#') ? arg : '#/' + arg.replace(/^\/+/, ''));
-const args = process.argv.slice(2);
+// Accepts '#/learn', '/learn' or 'learn' (bare names avoid Git Bash rewriting '#/' as a path),
+// and a query before the hash such as '?fps#/' (query flags the app reads from location.search).
+const toHash = (arg) => (arg.startsWith('#') || arg.startsWith('?') ? arg : '#/' + arg.replace(/^\/+/, ''));
+// --reduced emulates prefers-reduced-motion: reduce (shots get a -reduced suffix).
+const REDUCED = process.argv.includes('--reduced');
+const args = process.argv.slice(2).filter((a) => a !== '--reduced');
 const routes = args.length ? args.map(toHash) : DEFAULT_ROUTES;
 const VITE = join(process.cwd(), 'node_modules', 'vite', 'bin', 'vite.js');
 
 function slug(route) {
-  const s = route.replace(/^#\/?/, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '');
-  return s || 'twin';
+  const s = route.replace(/^\?/, '').replace(/#\/?/, '-').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '');
+  return (s || 'twin') + (REDUCED ? '-reduced' : '');
 }
 
 async function waitForServer(url, timeoutMs = 20000) {
@@ -60,7 +63,7 @@ try {
   for (const route of routes) {
     const messages = [];
     for (const vp of VIEWPORTS) {
-      const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
+      const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height }, reducedMotion: REDUCED ? 'reduce' : 'no-preference' });
       page.on('console', (msg) => {
         if (IGNORED.test(msg.text())) return;
         if (msg.type() === 'error' || msg.type() === 'warning') {
@@ -73,6 +76,8 @@ try {
       // Pages with the 3D scene: wait until it has rendered a few frames.
       if (await page.$('[data-scene]')) await page.waitForSelector('[data-scene-ready]', { timeout: 30000 });
       await page.waitForTimeout(500);
+      const calls = await page.evaluate(() => document.querySelector('[data-fps]')?.getAttribute('data-calls'));
+      if (calls) console.log(`[${vp.name}] ${route}: ${calls} draw calls (all passes)`);
       const file = resolve(OUT, `${slug(route)}-${vp.name}.png`);
       await page.screenshot({ path: file });
       console.log(`saved ${file}`);

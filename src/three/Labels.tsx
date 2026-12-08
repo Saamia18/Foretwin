@@ -1,44 +1,63 @@
 /**
  * Machine labels: drei Html anchored above each machine with a thin leader line.
- * About 10 times a second the labels are measured, stacked so they never overlap,
- * and faded with camera distance. Styles are written through refs (no re-render).
+ * Compact by default (id, short name, status badge); the run state shows in words when the
+ * machine is not running. About 10 times a second the labels are measured, stacked so they
+ * never overlap (layoutLabels), and faded with distance. Styles are written through refs.
  */
 import { useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import { Vector3 } from 'three';
-import { SCENE_IDS, type SceneId } from './types';
+import { MACHINES } from '../sim/config';
+import { MACHINE_IDS, type MachineId, type RunState } from '../sim/types';
 import { StatusBadge } from '../ui/components/StatusBadge';
 import { STATUS } from '../ui/components/status';
-import { layoutLabels, type LabelBox } from './labelLayout';
-import { MACHINES_LAYOUT } from './layout';
+import { clampShift, hiddenByOverlap, layoutLabels, type LabelBox } from './labelLayout';
+import { zoneMachines } from './layout';
+import { MACHINES_LAYOUT } from './plantLayout';
 import { focus, useSceneStore } from './sceneStore';
-import type { MachineVisuals } from './types';
+import { ZONE_VIEWS, type MachineVisuals, type SceneStatus, type ZoneView } from './types';
 
-const LEADER = 18;
-const GAP = 6;
+/** Which label wins when two cannot both be shown. */
+const URGENCY: Record<SceneStatus, number> = { critical: 5, warning: 4, stopped: 3, watch: 2, normal: 1 };
 
-function anchor(id: SceneId): [number, number, number] {
+const LEADER = 16;
+const GAP = 5;
+/** Labels never stack up into the scene controls along the top of the canvas (top-3 + h-9 + a little). */
+const CONTROLS_BAND = 54;
+
+export const RUN_STATE_LABEL: Record<RunState, string> = {
+  running: 'Running',
+  starved: 'Starved',
+  blocked: 'Blocked',
+  tripped: 'Tripped',
+  failed: 'Failed',
+};
+
+function anchor(id: MachineId): [number, number, number] {
   const m = MACHINES_LAYOUT[id];
-  return [m.pos[0], m.size[1] + 0.2, m.pos[1]];
+  return [m.pos[0], m.size[1] + 0.15, m.pos[1]];
 }
+
+type Refs = { wrap: HTMLDivElement | null; box: HTMLButtonElement | null; leader: HTMLDivElement | null };
 
 export function Labels({ machines }: { machines: MachineVisuals }) {
   const camera = useThree((s) => s.camera);
   const size = useThree((s) => s.size);
   const view = useSceneStore((s) => s.view);
-  const refs = useRef<Partial<Record<SceneId, { wrap: HTMLDivElement | null; box: HTMLButtonElement | null; leader: HTMLDivElement | null }>>>({});
+  const refs = useRef<Partial<Record<MachineId, Refs>>>({});
   const last = useRef(0);
   const v = useRef(new Vector3());
-  const compact = size.width < 560;
-  const tiny = size.width < 420;
+  const compact = size.width < 640;
+  const inFocus = (id: MachineId) =>
+    view === 'overview' || view === 'top' || view === id || (view in ZONE_VIEWS && zoneMachines(view as ZoneView).includes(id));
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
     if (t - last.current < 0.1) return;
     last.current = t;
     const boxes: LabelBox[] = [];
-    for (const id of SCENE_IDS) {
+    for (const id of MACHINE_IDS) {
       const r = refs.current[id];
       if (!r?.box || !r.wrap) continue;
       v.current.set(...anchor(id));
@@ -51,51 +70,54 @@ export function Labels({ machines }: { machines: MachineVisuals }) {
       const visible = v.current.z < 1 && x > half * 0.5 && x < size.width - half * 0.5 && y > 0 && y < size.height;
       r.wrap.style.visibility = visible ? 'visible' : 'hidden';
       if (!visible) continue;
-      boxes.push({ id, x, y: y - LEADER, w: r.box.offsetWidth, h: r.box.offsetHeight });
-      // Fade with distance; in a close-up, other machines' labels step back.
-      const far = Math.min(1, Math.max(0, (dist - 26) / 20));
-      const dim = view !== 'overview' && view !== 'top' && view !== id ? 0.45 : 1;
-      r.wrap.style.opacity = String((1 - 0.6 * far) * dim);
+      // Keep the label inside the canvas; the leader stays on the machine.
+      const shift = clampShift(x, r.box.offsetWidth, size.width);
+      r.box.style.left = `${shift}px`;
+      boxes.push({ id, x: x + shift, y: y - LEADER, w: r.box.offsetWidth, h: r.box.offsetHeight });
+      // Fade with distance; in a close-up or zone view, other machines' labels step back.
+      const far = Math.min(1, Math.max(0, (dist - 34) / 24));
+      r.wrap.style.opacity = String((1 - 0.6 * far) * (inFocus(id) ? 1 : 0.4));
     }
-    const levels = layoutLabels(boxes, GAP, 4, 6);
+    const levels = layoutLabels(boxes, GAP, 4, CONTROLS_BAND);
+    // Where stacking ran out of room, the less urgent label steps aside (its LED and ring still show).
+    const urgency = (id: string) => {
+      const m = machines[id as MachineId];
+      return URGENCY[m.status] + (m.runState === 'running' ? 0 : 0.5) + (view === id ? 10 : 0);
+    };
+    const hidden = hiddenByOverlap(boxes, levels, GAP, urgency);
     for (const b of boxes) {
-      const leader = refs.current[b.id as SceneId]?.leader;
-      if (leader) leader.style.height = `${LEADER + (levels[b.id] ?? 0) * (b.h + GAP)}px`;
+      const r = refs.current[b.id as MachineId];
+      if (r?.leader) r.leader.style.height = `${LEADER + (levels[b.id] ?? 0) * (b.h + GAP)}px`;
+      if (r?.wrap && hidden.has(b.id)) r.wrap.style.visibility = 'hidden';
     }
   });
 
   return (
     <>
-      {SCENE_IDS.map((id) => {
-        const status = machines[id].status;
+      {MACHINE_IDS.map((id) => {
+        const { status, runState } = machines[id];
+        const notRunning = runState !== 'running';
+        const set = (k: keyof Refs) => (el: HTMLDivElement | HTMLButtonElement | null) => {
+          ((refs.current[id] ??= { wrap: null, box: null, leader: null }) as Record<keyof Refs, unknown>)[k] = el;
+        };
         return (
           <Html key={id} position={anchor(id)} zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
-            <div
-              ref={(el) => {
-                (refs.current[id] ??= { wrap: null, box: null, leader: null }).wrap = el;
-              }}
-              className="flex -translate-x-1/2 -translate-y-full flex-col items-center transition-opacity duration-300"
-            >
+            <div ref={set('wrap')} className="flex -translate-x-1/2 -translate-y-full flex-col items-center transition-opacity duration-300">
               <button
-                ref={(el) => {
-                  (refs.current[id] ??= { wrap: null, box: null, leader: null }).box = el;
-                }}
+                ref={set('box')}
                 type="button"
                 onClick={() => focus(id)}
-                aria-label={`${id} ${MACHINES_LAYOUT[id].short}, ${STATUS[status].label}. Fly the camera here.`}
-                className="pointer-events-auto flex items-center gap-1.5 whitespace-nowrap rounded-pill border border-line bg-panel/95 py-1 pl-2.5 pr-1 text-xs shadow-soft transition duration-200 ease-out hover:-translate-y-0.5"
+                aria-label={`${id} ${MACHINES[id].name}, ${STATUS[status].label}${notRunning ? `, ${RUN_STATE_LABEL[runState]}` : ''}. Fly the camera here.`}
+                className="pointer-events-auto relative flex items-center gap-1.5 whitespace-nowrap rounded-pill border border-line bg-panel/95 py-0.5 pl-2 pr-0.5 text-xs shadow-soft transition duration-200 ease-out hover:-translate-y-0.5"
               >
                 <span className="font-mono font-medium text-ink">{id}</span>
-                {!compact && <span className="text-muted">{MACHINES_LAYOUT[id].short}</span>}
-                <StatusBadge level={status} size="sm" iconOnly={tiny} className="h-5 px-1.5" />
+                {!compact && <span className="text-muted">{MACHINES[id].short}</span>}
+                {notRunning && (
+                  <span className="rounded-pill border border-line bg-inset px-1.5 py-px text-[11px] font-medium text-ink">{RUN_STATE_LABEL[runState]}</span>
+                )}
+                <StatusBadge level={status} size="sm" iconOnly={compact} className="h-5 px-1.5" />
               </button>
-              <div
-                ref={(el) => {
-                  (refs.current[id] ??= { wrap: null, box: null, leader: null }).leader = el;
-                }}
-                className="w-px bg-ink/35"
-                style={{ height: LEADER }}
-              />
+              <div ref={set('leader')} className="w-px bg-ink/35" style={{ height: LEADER }} />
               <div className="h-1.5 w-1.5 rounded-pill bg-ink/50" />
             </div>
           </Html>

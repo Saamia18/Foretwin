@@ -1,35 +1,38 @@
 /**
- * Conveyor in front of the machines, with crates moving downstream. The belt texture
- * scrolls with the crates. Everything stops when any machine is stopped (line starved).
+ * Bottle conveyor from the filler outfeed to the packer infeed: side frames, legs, end rollers,
+ * guide rails on each accumulation segment, and the drive shaft from the conveyor drive. The belt
+ * texture scrolls at the conveyor drive's throughput (damped), so a stopped drive stops the belt.
  */
-import { useLayoutEffect, useMemo, useRef, type MutableRefObject } from 'react';
+import { useMemo, useRef, type MutableRefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { BoxGeometry, Color, CylinderGeometry, DataTexture, InstancedMesh, Matrix4, Quaternion, RepeatWrapping, RGBAFormat, Vector3 } from 'three';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { SCENE_IDS } from './types';
+import { BoxGeometry, DataTexture, RepeatWrapping, RGBAFormat } from 'three';
+import { ROLES } from '../sim/graph';
 import { dampFactor } from './fly';
-import { mergeParts, place } from './geometry/merge';
-import { CONVEYOR } from './layout';
+import { mergeParts } from './geometry/merge';
 import { clay, sharedMaterials } from './materials';
 import { CLAY } from './palette';
+import { BOTTLE_SEGMENTS, CONVEYOR } from './plantLayout';
+import { world } from './routes';
+import { box, cyl, rbox } from './shells/parts';
+import { DRIVE_PORTS } from './shells/conveyorDrive';
 import type { MachineVisuals } from './types';
 
 const LEN = CONVEYOR.x1 - CONVEYOR.x0;
 const CX = (CONVEYOR.x0 + CONVEYOR.x1) / 2;
-const BELT_Y = CONVEYOR.height;
-const SLAT = 0.3;
-const CRATES = 9;
-const SPEED = 0.35;
-const CRATE = { w: 0.32, h: 0.24 };
-const CRATE_COLORS = [CLAY.sand, CLAY.terracotta, CLAY.ivory, CLAY.sandDeep];
+const Y = CONVEYOR.height;
+const Z = CONVEYOR.z;
+const HALF = CONVEYOR.width / 2;
+const SLAT = 0.16;
+/** Belt speed in scene units per second at full throughput. */
+export const BELT_SPEED = 0.45;
 
-/** Belt slats: a 32 x 4 texture, darker line at one end of each slat. */
+/** Belt slats: a 32 x 4 texture with a darker line at one end of each slat. */
 function slatTexture(): DataTexture {
   const w = 32;
   const h = 4;
   const data = new Uint8Array(w * h * 4);
   for (let x = 0; x < w; x++) {
-    const v = x < 3 ? 185 : 255;
+    const v = x < 3 ? 190 : 255;
     for (let y = 0; y < h; y++) data.set([v, v, v, 255], (y * w + x) * 4);
   }
   const t = new DataTexture(data, w, h, RGBAFormat);
@@ -39,84 +42,58 @@ function slatTexture(): DataTexture {
   return t;
 }
 
-function smoothstep(a: number, b: number, x: number) {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-}
-
 function buildFrame() {
-  const half = CONVEYOR.width / 2 + 0.03;
   const legs = [];
-  for (let x = CONVEYOR.x0 + 0.3; x <= CONVEYOR.x1 - 0.3 + 1e-6; x += (LEN - 0.6) / 5) {
-    for (const z of [-half + 0.02, half - 0.02]) {
-      legs.push(place(new BoxGeometry(0.06, BELT_Y - 0.04, 0.06), { position: [x, (BELT_Y - 0.04) / 2, CONVEYOR.z + z] }));
-    }
+  const n = Math.max(2, Math.round(LEN / 1.1));
+  for (let i = 0; i <= n; i++) {
+    const x = CONVEYOR.x0 + 0.15 + (i * (LEN - 0.3)) / n;
+    for (const s of [-1, 1]) legs.push(box(0.05, Y - 0.08, 0.05, [x, (Y - 0.08) / 2, Z + s * (HALF + 0.01)]));
   }
-  return {
-    rails: mergeParts([
-      place(new RoundedBoxGeometry(LEN + 0.1, 0.1, 0.05, 2, 0.02), { position: [CX, BELT_Y - 0.01, CONVEYOR.z - half] }),
-      place(new RoundedBoxGeometry(LEN + 0.1, 0.1, 0.05, 2, 0.02), { position: [CX, BELT_Y - 0.01, CONVEYOR.z + half] }),
-    ]),
-    legs: mergeParts([
-      ...legs,
-      place(new CylinderGeometry(0.065, 0.065, CONVEYOR.width, 20), { position: [CONVEYOR.x0, BELT_Y - 0.03, CONVEYOR.z], rotation: [Math.PI / 2, 0, 0] }),
-      place(new CylinderGeometry(0.065, 0.065, CONVEYOR.width, 20), { position: [CONVEYOR.x1, BELT_Y - 0.03, CONVEYOR.z], rotation: [Math.PI / 2, 0, 0] }),
-    ]),
-    belt: new BoxGeometry(LEN, 0.03, CONVEYOR.width - 0.04),
-    crate: new RoundedBoxGeometry(CRATE.w, CRATE.h, CRATE.w, 2, 0.04),
-  };
+  const rails = mergeParts([-1, 1].map((s) => rbox(LEN + 0.12, 0.09, 0.05, [CX, Y - 0.025, Z + s * (HALF + 0.04)], 0.02)));
+  // Guide rails along each accumulation segment, just above the bottles' shoulders.
+  const guides = BOTTLE_SEGMENTS.flatMap((seg) =>
+    [-1, 1].flatMap((s) => {
+      const z = Z + s * (HALF + 0.02);
+      return [box(seg.x1 - seg.x0, 0.02, 0.02, [(seg.x0 + seg.x1) / 2, Y + 0.24, z]), ...[seg.x0 + 0.05, seg.x1 - 0.05].map((x) => box(0.02, 0.22, 0.02, [x, Y + 0.13, z]))];
+    }),
+  );
+  // Drive: shaft from the conveyor drive back under the belt to a drive drum.
+  const shaft = world(ROLES.carrier, DRIVE_PORTS.shaft);
+  const metal = mergeParts([
+    ...legs,
+    ...guides,
+    ...[CONVEYOR.x0, CONVEYOR.x1].map((x) => cyl(0.05, CONVEYOR.width, [x, Y - 0.04, Z], 'z', 18)),
+    cyl(0.035, shaft[2] - Z, [shaft[0], shaft[1], (shaft[2] + Z) / 2], 'z', 12),
+    cyl(0.07, CONVEYOR.width - 0.06, [shaft[0], Y - 0.12, Z], 'z', 18),
+    box(0.05, Y - 0.12 - shaft[1] + 0.05, 0.05, [shaft[0], (Y - 0.12 + shaft[1]) / 2, Z + HALF - 0.04]),
+  ]);
+  return { rails, metal, belt: new BoxGeometry(LEN, 0.03, CONVEYOR.width - 0.02) };
 }
 
 export function Conveyor({ machines, reduced }: { machines: MutableRefObject<MachineVisuals>; reduced: boolean }) {
   const geo = useMemo(buildFrame, []);
-  const mats = useMemo(() => {
-    const belt = clay(CLAY.belt, 0.92);
-    belt.map = slatTexture();
-    return { belt, crate: clay('#FFFFFF', 0.9) };
+  const belt = useMemo(() => {
+    const m = clay(CLAY.belt, 0.92);
+    m.map = slatTexture();
+    return m;
   }, []);
-  const crates = useRef<InstancedMesh>(null);
-  const xs = useRef(Array.from({ length: CRATES }, (_, i) => CONVEYOR.x0 + (i + 0.5) * (LEN / CRATES)));
-  const speed = useRef(SPEED);
-  const tmp = useMemo(() => ({ m: new Matrix4(), q: new Quaternion(), p: new Vector3(), s: new Vector3() }), []);
+  const speed = useRef(0);
   const s = sharedMaterials();
-
-  useLayoutEffect(() => {
-    const mesh = crates.current;
-    if (!mesh) return;
-    const c = new Color();
-    for (let i = 0; i < CRATES; i++) mesh.setColorAt(i, c.set(CRATE_COLORS[i % CRATE_COLORS.length]!));
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  }, []);
 
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 0.1);
-    const lineStopped = SCENE_IDS.some((id) => machines.current[id].status === 'stopped');
-    const goal = reduced || lineStopped ? 0 : SPEED;
-    speed.current += (goal - speed.current) * (reduced ? 1 : dampFactor(3, dt));
-    const d = speed.current * dt;
-    if (mats.belt.map) mats.belt.map.offset.x -= d / SLAT;
-    const mesh = crates.current;
-    if (!mesh) return;
-    for (let i = 0; i < CRATES; i++) {
-      let x = xs.current[i]! + d;
-      if (x > CONVEYOR.x1) x -= LEN;
-      xs.current[i] = x;
-      // Crates grow in at the start of the belt and shrink away at the end.
-      const k = Math.max(0.001, smoothstep(CONVEYOR.x0, CONVEYOR.x0 + 0.4, x) * (1 - smoothstep(CONVEYOR.x1 - 0.4, CONVEYOR.x1, x)));
-      tmp.p.set(x, BELT_Y + 0.015 + (CRATE.h / 2) * k, CONVEYOR.z);
-      tmp.q.setFromAxisAngle(new Vector3(0, 1, 0), (i % 3) * 0.12 - 0.12);
-      tmp.s.set(k, k, k);
-      mesh.setMatrixAt(i, tmp.m.compose(tmp.p, tmp.q, tmp.s));
-    }
-    mesh.instanceMatrix.needsUpdate = true;
+    const drive = machines.current[ROLES.carrier];
+    const goal = reduced ? 0 : BELT_SPEED * Math.min(1, Math.max(0, drive.throughput));
+    // Winds down (and up) over about a second rather than cutting instantly.
+    speed.current += (goal - speed.current) * (reduced ? 1 : dampFactor(2.5, dt));
+    if (belt.map) belt.map.offset.x -= (speed.current * dt) / SLAT;
   });
 
   return (
-    <group>
+    <group name="conveyor">
       <mesh geometry={geo.rails} material={s.sandDeep} castShadow receiveShadow />
-      <mesh geometry={geo.legs} material={s.metal} castShadow />
-      <mesh geometry={geo.belt} material={mats.belt} position={[CX, BELT_Y, CONVEYOR.z]} receiveShadow />
-      <instancedMesh ref={crates} args={[geo.crate, mats.crate, CRATES]} castShadow frustumCulled={false} />
+      <mesh geometry={geo.metal} material={s.metal} castShadow />
+      <mesh geometry={geo.belt} material={belt} position={[CX, Y - 0.005, Z]} receiveShadow />
     </group>
   );
 }

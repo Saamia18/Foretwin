@@ -40,6 +40,24 @@ export const CLAY = {
   amber: '#E3A957',
 } as const;
 
+/**
+ * Process colours: what flows through the plant. Never used for status (status is
+ * sage / mustard / terracotta with an icon and a label).
+ */
+export const PROCESS = {
+  product: '#6FA3A0',
+  /** Warm product when the chiller fails (the teal shifts towards this). */
+  productWarm: '#E3A48A',
+  chilled: '#A9C7D6',
+  glass: '#C9D3C8',
+  cap: '#4A4339',
+  label: '#F3EBDD',
+  labelBand: '#4F6D7A',
+  carton: '#D9C9A8',
+  air: '#A7B48E',
+  frost: '#E4EEF2',
+} as const;
+
 const HEAT_STOPS = [new Color(CLAY.ivory), new Color(CLAY.amber), new Color(CLAY.terracotta)];
 
 /** Normal running (heat up to 0.25) stays cream. */

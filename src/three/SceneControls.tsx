@@ -1,30 +1,41 @@
-import { Scan } from 'lucide-react';
-import { Button } from '../ui/components/Button';
 import { Toggle } from '../ui/components/Toggle';
 import { cx } from '../ui/cx';
 import { focus, useSceneStore } from './sceneStore';
+import { ZONE_VIEWS, type ViewName, type ZoneView } from './types';
 
-/** Overlay controls: X-ray (gearbox casing) and back to the overview. */
+const VIEWS: Array<{ view: ViewName; label: string; short: string }> = [
+  { view: 'overview', label: 'Overview', short: 'All' },
+  ...(Object.keys(ZONE_VIEWS) as ZoneView[]).map((v) => ({ view: v, label: ZONE_VIEWS[v].label, short: ZONE_VIEWS[v].label.slice(0, 4) })),
+];
+
+/** Overlay controls: X-ray (gearbox casing, mixer tank) and the view selector (overview and the three zones). */
 export function SceneControls({ className }: { className?: string }) {
   const xray = useSceneStore((s) => s.xray);
   const setXray = useSceneStore((s) => s.setXray);
   const view = useSceneStore((s) => s.view);
   return (
     <div className={cx('flex items-center gap-2', className)}>
+      <div role="group" aria-label="Camera view" className="flex h-9 items-center gap-0.5 rounded-pill border border-line bg-panel/90 p-0.5 shadow-soft backdrop-blur-sm">
+        {VIEWS.map(({ view: v, label, short }) => (
+          <button
+            key={v}
+            type="button"
+            onClick={() => focus(v)}
+            aria-pressed={view === v}
+            aria-label={`${label} view`}
+            className={cx(
+              'h-full rounded-pill px-2.5 text-xs font-medium transition duration-200 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink',
+              view === v ? 'bg-ink text-panel' : 'text-muted hover:bg-inset hover:text-ink',
+            )}
+          >
+            <span className="sm:hidden">{short}</span>
+            <span className="hidden sm:inline">{label}</span>
+          </button>
+        ))}
+      </div>
       <div className="flex h-9 items-center rounded-pill border border-line bg-panel/90 px-3 shadow-soft backdrop-blur-sm">
         <Toggle label="X-ray" checked={xray} onChange={setXray} className="gap-2.5" />
       </div>
-      <Button
-        size="sm"
-        variant="secondary"
-        icon={<Scan aria-hidden className="h-4 w-4" />}
-        onClick={() => focus('overview')}
-        aria-pressed={view === 'overview'}
-        className="h-9 bg-panel/90 backdrop-blur-sm max-sm:w-9 max-sm:px-0"
-        aria-label="Overview"
-      >
-        <span className="hidden sm:inline">Overview</span>
-      </Button>
     </div>
   );
 }

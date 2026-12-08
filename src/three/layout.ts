@@ -1,22 +1,13 @@
 /**
- * Diorama layout in scene units (roughly decimetres). The slab top is y = 0.
- * Machines stand in a row, upstream (M1) on the left; the conveyor runs in front.
+ * Camera framing for the diorama: named presets (overview, top, zones, one per machine)
+ * fitted to the canvas aspect ratio. Positions come from plantLayout.ts. Pure.
  */
-import type { SceneId } from './types';
-import type { Vec3, ViewName } from './types';
+import { MACHINES } from '../sim/config';
+import { MACHINE_IDS, type MachineId } from '../sim/types';
+import { CONVEYOR, MACHINES_LAYOUT, SLAB } from './plantLayout';
+import { ZONE_VIEWS, type Vec3, type ViewName, type ZoneView } from './types';
 
-export const SLAB = { w: 13, d: 6.8, h: 0.6, radius: 0.7 } as const;
-
-/** Footprint centre on the slab (x, z) and bounding size (w, h, d) of each machine. */
-export const MACHINES_LAYOUT: Record<SceneId, { pos: [number, number]; size: Vec3; short: string }> = {
-  M1: { pos: [-4.55, -0.45], size: [2.2, 1.6, 1.2], short: 'Compressor' },
-  M2: { pos: [-1.55, -0.45], size: [2.0, 1.4, 1.3], short: 'Slurry pump' },
-  M3: { pos: [1.6, -0.45], size: [1.9, 1.3, 1.0], short: 'Motor' },
-  M4: { pos: [3.8, -0.75], size: [1.3, 1.1, 1.3], short: 'Gearbox' },
-};
-
-export const CONVEYOR = { z: 1.9, x0: -6.0, x1: 6.0, width: 0.8, height: 0.42 } as const;
-export const CABLE_TRAY = { z: -2.85, x0: -6.0, x1: 6.0 } as const;
+export { BELT, BOTTLE_SEGMENTS, CONVEYOR, FOOTPRINTS, HX, MACHINES_LAYOUT, SLAB } from './plantLayout';
 
 export interface CameraPose {
   position: Vec3;
@@ -59,43 +50,67 @@ export function fitDistance(points: readonly Vec3[], target: Vec3, dir: Vec3, fo
   return best;
 }
 
-const MACHINE_HEIGHT = 1.6;
-
 function poseFrom(target: Vec3, dir: Vec3, dist: number): CameraPose {
   const d = norm(dir);
   return { target, position: [target[0] + d[0] * dist, target[1] + d[1] * dist, target[2] + d[2] * dist] };
 }
 
+function machineBox(id: MachineId): Vec3[] {
+  const m = MACHINES_LAYOUT[id];
+  return boxCorners([m.pos[0], m.size[1] / 2, m.pos[1]], m.size);
+}
+
+export function zoneMachines(view: ZoneView): MachineId[] {
+  return MACHINE_IDS.filter((id) => MACHINES[id].zone === ZONE_VIEWS[view].zone);
+}
+
+/** Centre of a set of points (bounding-box centre). */
+function centreOf(pts: readonly Vec3[]): Vec3 {
+  const lo: Vec3 = [Infinity, Infinity, Infinity];
+  const hi: Vec3 = [-Infinity, -Infinity, -Infinity];
+  for (const p of pts) for (let i = 0; i < 3; i++) {
+    lo[i] = Math.min(lo[i]!, p[i]!);
+    hi[i] = Math.max(hi[i]!, p[i]!);
+  }
+  return [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
+}
+
+function isZone(v: ViewName): v is ZoneView {
+  return v in ZONE_VIEWS;
+}
+
 /** Camera pose for a named view at the current canvas aspect ratio. */
 export function presetFor(view: ViewName, aspect: number, fov = 38): CameraPose {
-  if (view === 'overview' || view === 'top') {
-    const pts = [
-      ...boxCorners([0, MACHINE_HEIGHT / 2, -0.4], [SLAB.w - 0.6, MACHINE_HEIGHT, 3]),
-      ...boxCorners([0, -SLAB.h / 2, 0], [SLAB.w, SLAB.h, SLAB.d]),
-    ];
-    if (view === 'top') {
-      const target: Vec3 = [0, 0, 0];
-      const corners = boxCorners([0, 0, 0], [SLAB.w, 0.1, SLAB.d]);
-      return poseFrom(target, [0, 1, 0.0001], fitDistance(corners, target, [0, 1, 0.0001], fov, aspect, 1.04));
-    }
-    // Landscape: frontal three-quarter. Portrait: look along the line so it recedes in depth.
+  if (view === 'top') {
+    const target: Vec3 = [0, 0, 0];
+    const dir: Vec3 = [0, 1, 0.0001];
+    return poseFrom(target, dir, fitDistance(boxCorners([0, 0, 0], [SLAB.w, 0.1, SLAB.d]), target, dir, fov, aspect, 1.04));
+  }
+  if (view === 'overview') {
+    const machines = MACHINE_IDS.flatMap(machineBox);
     if (aspect >= 1) {
-      const dir: Vec3 = [0.1, 0.78, 1];
-      const target: Vec3 = [0, 0.2, 0.15];
-      return poseFrom(target, dir, fitDistance(pts, target, dir, fov, aspect, 1.03));
+      const pts = [...machines, ...boxCorners([0, -SLAB.h / 2, 0], [SLAB.w, SLAB.h, SLAB.d])];
+      const dir: Vec3 = [0.06, 1.2, 1];
+      const target: Vec3 = [0, 0.3, 0.2];
+      return poseFrom(target, dir, fitDistance(pts, target, dir, fov, aspect, 1.02));
     }
-    // Portrait: look along the line and frame the machines and conveyor; the slab may crop.
-    const core = [
-      ...boxCorners([0, MACHINE_HEIGHT / 2, -0.45], [SLAB.w - 2, MACHINE_HEIGHT, 1.4]),
-      ...boxCorners([0, 0.25, CONVEYOR.z], [SLAB.w - 1, 0.5, CONVEYOR.width]),
-    ];
-    const dir: Vec3 = [0.8, 0.95, 1];
-    const target: Vec3 = [0.2, 0.35, 0.5];
-    return poseFrom(target, dir, fitDistance(core, target, dir, fov, aspect, 1.0));
+    // Portrait: look along the line from the downstream front corner so it recedes in depth.
+    const dir: Vec3 = [0.95, 0.9, 0.75];
+    const c = centreOf(machines);
+    // Aim a little above the centre so the plant sits lower, clear of the controls and labels at the top.
+    const target: Vec3 = [c[0], c[1] + 1.4, c[2]];
+    return poseFrom(target, dir, fitDistance(machines, target, dir, fov, aspect, 0.98));
+  }
+  if (isZone(view)) {
+    const pts = zoneMachines(view).flatMap(machineBox);
+    if (view === 'line') pts.push(...boxCorners([(CONVEYOR.x0 + CONVEYOR.x1) / 2, 0.3, CONVEYOR.z], [CONVEYOR.x1 - CONVEYOR.x0, 0.6, 0.6]));
+    const target = centreOf(pts);
+    const dir: Vec3 = aspect >= 1 ? [0.2, 0.75, 1] : [0.55, 0.85, 1];
+    return poseFrom(target, dir, fitDistance(pts, target, dir, fov, aspect, 1.12));
   }
   const m = MACHINES_LAYOUT[view];
-  const target: Vec3 = [m.pos[0], m.size[1] * 0.45, m.pos[1]];
-  const dir: Vec3 = [0.55, 0.42, 1];
-  const pts = boxCorners([m.pos[0], m.size[1] / 2, m.pos[1]], m.size);
-  return poseFrom(target, dir, fitDistance(pts, target, dir, fov, aspect, 1.45));
+  const target: Vec3 = [m.pos[0], m.size[1] * 0.42, m.pos[1]];
+  // High enough to look over the front row (back-row machines, the drive in front of the belt).
+  const dir: Vec3 = [0.4, 0.95, 1];
+  return poseFrom(target, dir, fitDistance(machineBox(view), target, dir, fov, aspect, 1.35));
 }

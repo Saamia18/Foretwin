@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useThree } from '@react-three/fiber';
 import { useSceneStore } from './sceneStore';
-import type { MachineVisuals } from './types';
+import type { EdgeVisuals, MachineVisuals } from './types';
 
 export function useReducedMotion(): boolean {
   const query = '(prefers-reduced-motion: reduce)';
@@ -24,9 +24,9 @@ export function desiredFrameloop(reduced: boolean): 'always' | 'demand' {
 /**
  * Inside the Canvas. Keeps the frameloop right:
  *  - 'never' while the tab is hidden; restores always/demand when visible again.
- *  - In demand mode, invalidates when machine visuals or the scene store change.
+ *  - In demand mode, invalidates when machine or edge visuals or the scene store change.
  */
-export function FrameloopManager({ reduced, machines }: { reduced: boolean; machines: MachineVisuals }) {
+export function FrameloopManager({ reduced, machines, edges }: { reduced: boolean; machines: MachineVisuals; edges: EdgeVisuals }) {
   const setFrameloop = useThree((s) => s.setFrameloop);
   const invalidate = useThree((s) => s.invalidate);
 
@@ -45,7 +45,7 @@ export function FrameloopManager({ reduced, machines }: { reduced: boolean; mach
 
   useEffect(() => {
     invalidate();
-  }, [machines, invalidate]);
+  }, [machines, edges, invalidate]);
 
   useEffect(() => useSceneStore.subscribe(() => invalidate()), [invalidate]);
 

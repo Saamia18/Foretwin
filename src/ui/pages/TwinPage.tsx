@@ -16,7 +16,7 @@ function ScenePlaceholder() {
       <span className="flex h-12 w-12 items-center justify-center rounded-pill border border-line bg-panel shadow-soft">
         <Box aria-hidden className="h-6 w-6 text-muted" strokeWidth={1.75} />
       </span>
-      <p className="text-sm text-muted">Loading the 3D factory floor…</p>
+      <p className="text-sm text-muted">Loading the 3D bottling plant…</p>
     </div>
   );
 }
@@ -27,7 +27,7 @@ export function TwinPage() {
     <TwoPane
       scene={
         <Suspense fallback={<ScenePlaceholder />}>
-          <FactoryScene machines={visuals} />
+          <FactoryScene machines={visuals.machines} edges={visuals.edges} />
         </Suspense>
       }
     >

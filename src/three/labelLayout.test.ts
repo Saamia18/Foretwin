@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boxAt, layoutLabels, overlaps, type LabelBox } from './labelLayout';
+import { boxAt, clampShift, hiddenByOverlap, layoutLabels, overlaps, type LabelBox } from './labelLayout';
 
 const box = (id: string, x: number, y = 100, w = 100, h = 30): LabelBox => ({ id, x, y, w, h });
 
@@ -38,5 +38,30 @@ describe('layoutLabels', () => {
   it('caps the level', () => {
     const boxes = Array.from({ length: 10 }, (_, i) => box(String(i), i));
     expect(Math.max(...Object.values(layoutLabels(boxes, 6, 3)))).toBe(3);
+  });
+});
+
+describe('hiddenByOverlap', () => {
+  it('hides nothing when the stacked labels are clear', () => {
+    const boxes = [box('a', 0), box('b', 40), box('c', 300)];
+    const levels = layoutLabels(boxes, 6);
+    expect(hiddenByOverlap(boxes, levels, 6, () => 0).size).toBe(0);
+  });
+
+  it('keeps the higher-priority label when the roof forces a clash, and the rest never overlap', () => {
+    const boxes = [box('calm', 0, 40), box('urgent', 20, 40), box('far', 400, 40)];
+    const levels = layoutLabels(boxes, 6, 4, 0); // roof at level 0: they cannot stack
+    const hidden = hiddenByOverlap(boxes, levels, 6, (id) => (id === 'urgent' ? 2 : 1));
+    expect([...hidden]).toEqual(['calm']);
+    const shown = boxes.filter((b) => !hidden.has(b.id)).map((b) => boxAt(b, levels[b.id]!, 6));
+    for (let i = 0; i < shown.length; i++) for (let j = i + 1; j < shown.length; j++) expect(overlaps(shown[i]!, shown[j]!)).toBe(false);
+  });
+});
+
+describe('clampShift', () => {
+  it('leaves labels inside the canvas alone and pulls edge labels in', () => {
+    expect(clampShift(200, 100, 400)).toBe(0);
+    expect(clampShift(10, 100, 400)).toBe(44);
+    expect(clampShift(395, 100, 400)).toBe(-49);
   });
 });

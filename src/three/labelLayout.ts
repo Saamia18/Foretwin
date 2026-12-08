@@ -45,3 +45,31 @@ export function layoutLabels(boxes: readonly LabelBox[], gap = 6, maxLevel = 4, 
   }
   return levels;
 }
+
+/**
+ * Labels that still overlap after stacking (because they hit the roof). Keeps the higher-priority
+ * label of each clash and returns the ids to hide, so the visible labels never overlap.
+ */
+export function hiddenByOverlap(
+  boxes: readonly LabelBox[],
+  levels: Readonly<Record<string, number>>,
+  gap: number,
+  priority: (id: string) => number,
+): Set<string> {
+  const order = [...boxes].sort((a, b) => priority(b.id) - priority(a.id));
+  const kept: Placed[] = [];
+  const hidden = new Set<string>();
+  for (const b of order) {
+    const p = boxAt(b, levels[b.id] ?? 0, gap);
+    if (kept.some((k) => overlaps(k, p))) hidden.add(b.id);
+    else kept.push(p);
+  }
+  return hidden;
+}
+
+/** Horizontal shift that keeps a label of width w, centred at x, inside [pad, width - pad]. */
+export function clampShift(x: number, w: number, width: number, pad = 4): number {
+  const lo = pad + w / 2;
+  const hi = width - pad - w / 2;
+  return hi < lo ? width / 2 - x : Math.min(hi, Math.max(lo, x)) - x;
+}
