@@ -1,9 +1,11 @@
-import { Suspense, lazy, useMemo } from 'react';
+import { Suspense, lazy, useEffect, useMemo } from 'react';
 import { ArrowRight, Box, ShieldCheck } from 'lucide-react';
 import { MACHINES, MATERIAL_CHAIN } from '../../sim';
 import { demoVisuals } from '../../three/demo';
 import { demoMode } from '../../three/params';
 import { Card } from '../components/Card';
+import { isScenarioName } from '../liveCore';
+import { runLiveLoop, useLiveSim } from '../liveSim';
 import { TwoPane } from '../shell/TwoPane';
 
 const FactoryScene = lazy(() => import('../../three/FactoryScene'));
@@ -21,13 +23,29 @@ function ScenePlaceholder() {
   );
 }
 
+/**
+ * Scene data: the live simulator (a healthy shift, or "#/?demo=<scenario>" such as filler-stop),
+ * or the frozen "#/?demo=states" snapshot for visual review.
+ */
+function useSceneData() {
+  const mode = useMemo(demoMode, []);
+  const frozen = useMemo(() => (mode === 'states' ? demoVisuals(mode) : null), [mode]);
+  const live = useLiveSim((s) => s.scene);
+  useEffect(() => {
+    if (frozen) return;
+    useLiveSim.getState().start(isScenarioName(mode) ? mode : 'healthy');
+    return runLiveLoop({ debug: mode !== null });
+  }, [frozen, mode]);
+  return frozen ?? live;
+}
+
 export function TwinPage() {
-  const visuals = useMemo(() => demoVisuals(demoMode()), []);
+  const visuals = useSceneData();
   return (
     <TwoPane
       scene={
         <Suspense fallback={<ScenePlaceholder />}>
-          <FactoryScene machines={visuals.machines} edges={visuals.edges} />
+          <FactoryScene machines={visuals.machines} edges={visuals.edges} plant={visuals.plant} />
         </Suspense>
       }
     >

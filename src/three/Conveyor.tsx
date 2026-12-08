@@ -3,11 +3,10 @@
  * guide rails on each accumulation segment, and the drive shaft from the conveyor drive. The belt
  * texture scrolls at the conveyor drive's throughput (damped), so a stopped drive stops the belt.
  */
-import { useMemo, useRef, type MutableRefObject } from 'react';
+import { useMemo, type MutableRefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { BoxGeometry, DataTexture, RepeatWrapping, RGBAFormat } from 'three';
 import { ROLES } from '../sim/graph';
-import { dampFactor } from './fly';
 import { mergeParts } from './geometry/merge';
 import { clay, sharedMaterials } from './materials';
 import { CLAY } from './palette';
@@ -15,6 +14,7 @@ import { BOTTLE_SEGMENTS, CONVEYOR } from './plantLayout';
 import { world } from './routes';
 import { box, cyl, rbox } from './shells/parts';
 import { DRIVE_PORTS } from './shells/conveyorDrive';
+import { windSpeed, type BeltMotion } from './process/motion';
 import type { MachineVisuals } from './types';
 
 const LEN = CONVEYOR.x1 - CONVEYOR.x0;
@@ -70,23 +70,24 @@ function buildFrame() {
   return { rails, metal, belt: new BoxGeometry(LEN, 0.03, CONVEYOR.width - 0.02) };
 }
 
-export function Conveyor({ machines, reduced }: { machines: MutableRefObject<MachineVisuals>; reduced: boolean }) {
+export function Conveyor({ machines, belt: motion, reduced }: { machines: MutableRefObject<MachineVisuals>; belt: MutableRefObject<BeltMotion>; reduced: boolean }) {
   const geo = useMemo(buildFrame, []);
   const belt = useMemo(() => {
     const m = clay(CLAY.belt, 0.92);
     m.map = slatTexture();
     return m;
   }, []);
-  const speed = useRef(0);
   const s = sharedMaterials();
 
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 0.1);
     const drive = machines.current[ROLES.carrier];
-    const goal = reduced ? 0 : BELT_SPEED * Math.min(1, Math.max(0, drive.throughput));
-    // Winds down (and up) over about a second rather than cutting instantly.
-    speed.current += (goal - speed.current) * (reduced ? 1 : dampFactor(2.5, dt));
-    if (belt.map) belt.map.offset.x -= (speed.current * dt) / SLAT;
+    // Winds down (and up) over about a second rather than cutting instantly. The bottle system reads
+    // the same travel, so bottles move exactly with the belt slats.
+    const m = motion.current;
+    m.speed = windSpeed(m.speed, BELT_SPEED * Math.min(1, Math.max(0, drive.throughput)), dt, reduced);
+    m.travel += m.speed * dt;
+    if (belt.map) belt.map.offset.x = -m.travel / SLAT;
   });
 
   return (

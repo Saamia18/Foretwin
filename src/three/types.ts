@@ -17,6 +17,8 @@ export interface MachineVisual {
   heat: number;
   /** 0 = calm, 1 = strong vibration. Adds a small jitter. */
   vibration: number;
+  /** The machine's own active fault type from the simulator ('' if none); drives fault-specific visuals such as cavitation bubbles or leak puffs. */
+  ownFault?: string;
 }
 
 export type MachineVisuals = Record<MachineId, MachineVisual>;
@@ -27,6 +29,16 @@ export interface EdgeVisual {
 }
 
 export type EdgeVisuals = Record<EdgeId, EdgeVisual>;
+
+/** Plant-wide simulator values the process visuals read. */
+export interface PlantVisual {
+  t: number;
+  /** Product temperature at the filler, C. */
+  productTemp: number;
+  /** Compressed-air receiver pressure, bar. */
+  airPressure: number;
+  lineSpeed: number;
+}
 
 /** Camera presets: whole plant, top-down, one zone, or one machine. */
 export type ZoneView = 'prep' | 'line' | 'utilities';

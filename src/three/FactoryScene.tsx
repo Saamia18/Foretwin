@@ -2,11 +2,10 @@
  * The tabletop bottling-plant diorama. Procedural geometry only. Lazy-loaded by the Twin page.
  * `machines` and `edges` are copied into refs and read every frame, so prop updates never rebuild geometry.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { NeutralToneMapping } from 'three';
 import { Base } from './Base';
-import { Bottles } from './Bottles';
 import { Conveyor } from './Conveyor';
 import { Pipes } from './Pipes';
 import { CameraRig } from './CameraRig';
@@ -17,11 +16,14 @@ import { fpsEnabled } from './params';
 import { SceneControls } from './SceneControls';
 import { FrameloopManager, desiredFrameloop, useReducedMotion } from './hooks';
 import { Lights } from './Lights';
+import { BottleSystem } from './process/BottleSystem';
+import { conveyorEmitter } from './process/emitters';
+import type { BeltMotion } from './process/motion';
 import { MACHINE_IDS } from '../sim/types';
 import { Machine } from './machines/Machine';
 import { Pucks } from './machines/Pucks';
 import { tokenHex } from './palette';
-import type { EdgeVisuals, MachineVisuals } from './types';
+import type { EdgeVisuals, MachineVisuals, PlantVisual } from './types';
 
 /** Marks the wrapper ready after a few rendered frames (used by the screenshot script). */
 function ReadySignal({ onReady }: { onReady: () => void }) {
@@ -41,15 +43,20 @@ function ReadySignal({ onReady }: { onReady: () => void }) {
 export interface FactorySceneProps {
   machines: MachineVisuals;
   edges: EdgeVisuals;
+  plant: PlantVisual;
   className?: string;
 }
 
-export default function FactoryScene({ machines, edges, className }: FactorySceneProps) {
+export default function FactoryScene({ machines, edges, plant, className }: FactorySceneProps) {
   const reduced = useReducedMotion();
   const machinesRef = useRef(machines);
   machinesRef.current = machines;
   const edgesRef = useRef(edges);
   edgesRef.current = edges;
+  const plantRef = useRef(plant);
+  plantRef.current = plant;
+  const beltRef = useRef<BeltMotion>({ speed: 0, travel: 0 });
+  const emitters = useMemo(() => [conveyorEmitter()], []);
   const [ready, setReady] = useState(false);
   const [canvasHex] = useState(() => tokenHex('canvas'));
   const [showFps] = useState(fpsEnabled);
@@ -80,8 +87,8 @@ export default function FactoryScene({ machines, edges, className }: FactoryScen
         ))}
         <Pucks machines={machinesRef} reduced={reduced} />
         <Pipes />
-        <Conveyor machines={machinesRef} reduced={reduced} />
-        <Bottles edges={edgesRef} />
+        <Conveyor machines={machinesRef} belt={beltRef} reduced={reduced} />
+        <BottleSystem machines={machinesRef} edges={edgesRef} plant={plantRef} belt={beltRef} emitters={emitters} reduced={reduced} />
         <Labels machines={machines} />
         <CameraRig reduced={reduced} />
       </Canvas>
