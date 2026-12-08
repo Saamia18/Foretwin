@@ -12,7 +12,7 @@
     "test": "node scripts/run-vitest.mjs",
     "gen:data": "tsx scripts/gen-dataset.ts",
     "gen:features": "tsx scripts/gen-features.ts",
-    "ml": "node -e \"console.log('ml: not implemented yet')\"",
+    "ml": "node scripts/run-ml.mjs",
     "qa:shots": "node scripts/qa-shots.mjs"
   },
   "dependencies": {

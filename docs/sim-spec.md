@@ -415,7 +415,14 @@ An illustrative time-of-use tariff, not a real price: 0.10 per kWh off-peak, 0.2
 
 ## 11. Feature normalisation (for the ML step)
 
-The ML spec normalises windowed features by each machine type's nominal baseline (`CHANNEL_SPECS` in `config.ts`), so one shared model serves all nine machines. The exact choice will be documented here when `src/ml/features.ts` is written.
+`src/ml/features.ts` computes the features for training data and live data with the same code.
+
+- **Window and stride:** 60 samples, a new window every 5 samples. Labels come from the window's last sample.
+- **Normalisation:** before any statistic, each channel (temp, vib, press, energy) is divided by the machine's nominal value from `CHANNEL_SPECS` (the healthy value at load 0.75 and 24 C ambient). A healthy machine at nominal load sits near 1 on every channel, so one shared model serves all nine machines (each machine has its own type, so per-type and per-machine normalisation are the same thing).
+- **Per channel (24 features):** mean, population std, rms, peak (maximum), excess kurtosis (m4 / m2^2 - 3, 0 for a flat signal) and least-squares slope per sim-hour.
+- **Plus:** temperature-vibration Pearson correlation, and the mean load (the operating point the other features depend on). 26 features in all.
+- **Missing readings:** NaN samples are skipped. A channel with no finite reading in the window gets neutral values (mean 1, std 0, rms 1, peak 1, kurtosis 0, slope 0).
+- **Healthy windows for the anomaly model:** state `healthy` and run_state running, starved or blocked. Tripped windows and the machine with an episodic fault are left out.
 
 ## 12. Known simplifications
 

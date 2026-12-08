@@ -3,8 +3,9 @@ dist
 qa
 ml/.venv
 ml/data
-ml/out
 __pycache__
 *.csv
 *.log
 .DS_Store
+ml/out/*
+!ml/out/parity.json
