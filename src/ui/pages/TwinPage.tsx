@@ -1,5 +1,6 @@
 import { Suspense, lazy, useMemo } from 'react';
 import { ArrowRight, Box, ShieldCheck } from 'lucide-react';
+import { MACHINES, MATERIAL_CHAIN } from '../../sim';
 import { demoVisuals } from '../../three/demo';
 import { demoMode } from '../../three/params';
 import { Card } from '../components/Card';
@@ -7,7 +8,7 @@ import { TwoPane } from '../shell/TwoPane';
 
 const FactoryScene = lazy(() => import('../../three/FactoryScene'));
 
-const LINE = ['M1 Air compressor', 'M2 Slurry pump', 'M3 Induction motor', 'M4 Helical gearbox'];
+const LINE = MATERIAL_CHAIN.map((id) => `${id} ${MACHINES[id].name}`);
 
 function ScenePlaceholder() {
   return (
@@ -34,7 +35,7 @@ export function TwinPage() {
         <h1 className="text-xl text-ink">The line</h1>
         <p className="mt-1 text-sm text-muted">See trouble before it stops the line.</p>
       </div>
-      <Card title="Line overview" eyebrow="Upstream to downstream">
+      <Card title="Line overview" eyebrow="Product flow, upstream to downstream">
         <ol className="flex flex-wrap items-center gap-x-2 gap-y-2 text-sm text-ink">
           {LINE.map((m, i) => (
             <li key={m} className="flex items-center gap-2">

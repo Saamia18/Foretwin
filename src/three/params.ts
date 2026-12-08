@@ -1,5 +1,5 @@
 /** Reads scene options from the URL: "#/?view=M3&xray&demo=states" and "?fps". */
-import { MACHINE_IDS, type MachineId } from '../sim/types';
+import { SCENE_IDS, type SceneId } from './types';
 import type { ViewName } from './types';
 
 function hashParams(): URLSearchParams {
@@ -10,7 +10,7 @@ function hashParams(): URLSearchParams {
 export function initialView(): ViewName {
   const v = hashParams().get('view');
   if (v === 'top' || v === 'overview') return v;
-  return v && (MACHINE_IDS as readonly string[]).includes(v) ? (v as MachineId) : 'overview';
+  return v && (SCENE_IDS as readonly string[]).includes(v) ? (v as SceneId) : 'overview';
 }
 
 export function initialXray(): boolean {

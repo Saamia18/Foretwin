@@ -17,17 +17,23 @@ export interface MachineState {
   rng: number;
 }
 
+/** produce: doing work. idle: powered but starved or blocked. off: tripped or stopped. */
+export type MachineMode = 'produce' | 'idle' | 'off';
+
 export interface MachineInput {
-  /** Line demand, 0 to 1. */
-  demand: number;
-  /** False during a planned stop. */
-  enabled: boolean;
-  /** An upstream machine is down, so this one idles with no material. */
-  starved: boolean;
+  mode: MachineMode;
+  /** Work this sample while producing, 0 to 1 (its throughput, or its duty for utilities). */
+  work: number;
   ambient: number;
   /** Health index after this sample; the machine fails when it reaches 0. */
   health: number;
   effects: FaultEffects;
+  /**
+   * True pressure set by the plant (supply air at the capper and packer, receiver pressure
+   * at the compressor). Read even when the machine is off, like a gauge; fault pressure
+   * factors are already included.
+   */
+  pressure?: number;
 }
 
 export interface MachineStep {
@@ -38,8 +44,8 @@ export interface MachineStep {
   on: boolean;
 }
 
-export function initMachine(cfg: MachineConfig, ambient: number, demand: number, rngSeed: number): MachineState {
-  const load = clamp(demand * cfg.loadScale, 0, 1);
+export function initMachine(cfg: MachineConfig, ambient: number, work: number, rngSeed: number): MachineState {
+  const load = clamp(work * cfg.loadScale, 0, 1);
   // Start at thermal steady state so runs have no warm-up transient.
   return { id: cfg.id, T: ambient + cfg.temp.kLoad * load, failed: false, last: null, rng: rngSeed };
 }
@@ -57,14 +63,15 @@ export function stepMachine(cfg: MachineConfig, prev: MachineState, input: Machi
 
   const fx = input.effects;
   const failed = prev.failed || input.health <= 0;
-  const on = !failed && input.enabled;
-  const producing = on && !input.starved;
+  const on = !failed && input.mode !== 'off';
 
-  // Load: line demand scaled per machine with small jitter; overload pulls it towards 1. Idle = 0.
+  // Load: work scaled per machine with small jitter; overload pulls it towards 1. Idle = idleLoad.
   let load = 0;
-  if (producing) {
-    load = clamp(input.demand * cfg.loadScale + LOAD_NOISE * gLoad, 0, 1);
+  if (on && input.mode === 'produce') {
+    load = clamp(input.work * cfg.loadScale + LOAD_NOISE * gLoad, 0, 1);
     load = load + (1 - load) * fx.loadPin;
+  } else if (on) {
+    load = cfg.idleLoad;
   }
 
   // Temperature: first-order lag towards ambient + kLoad * load + fault heat (dt = 1 sample).
@@ -86,13 +93,15 @@ export function stepMachine(cfg: MachineConfig, prev: MachineState, input: Machi
   }
   vib = Math.max(0, vib);
 
-  // Pressure: nominal + load term; oil pressure falls as hot oil thins; faults scale it down.
+  // Pressure: plant-set (air) when given; otherwise nominal + load term, oil thinning, fault factor.
   let press: number;
-  if (on) {
+  const pNoise = cfg.press.noiseRel * cfg.press.base * fx.pressNoiseGain * gPress;
+  if (input.pressure !== undefined) {
+    press = input.pressure + pNoise;
+  } else if (on) {
     let p = cfg.press.base + cfg.press.kLoad * load;
     if (cfg.press.tempCoef > 0) p *= 1 - cfg.press.tempCoef * (T - nominalTemp(cfg));
-    p *= fx.pressFactor;
-    press = p + cfg.press.noiseRel * cfg.press.base * fx.pressNoiseGain * gPress;
+    press = p * fx.pressFactor + pNoise;
   } else {
     press = OFF_NOISE.press * Math.abs(gPress);
   }

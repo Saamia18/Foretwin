@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { ALARM_LIMITS, runAlarm } from './baseline-alarm';
-import { LINE_ORDER } from './config';
 import { run } from './factory';
 import { faultScenario, healthyScenario } from './scenario';
 import { of } from './testUtil';
+import { MACHINE_IDS } from './types';
 
 const L = { vib: 2, temp: 60 };
 const ok = { vib: 1, temp: 40 };
@@ -33,17 +33,17 @@ describe('baseline alarm', () => {
   it('does not alarm on healthy runs or on shocks', () => {
     for (const seed of [1, 2, 3]) {
       const s = run(seed, healthyScenario(seed));
-      for (const m of LINE_ORDER) expect(runAlarm(of(s, m), ALARM_LIMITS[m]).some(Boolean)).toBe(false);
+      for (const m of MACHINE_IDS) expect(runAlarm(of(s, m), ALARM_LIMITS[m]).some(Boolean)).toBe(false);
     }
-    for (const m of LINE_ORDER) {
+    for (const m of MACHINE_IDS) {
       const s = of(run(9, faultScenario(9, 'shock', m)), m);
       expect(runAlarm(s, ALARM_LIMITS[m]).some(Boolean)).toBe(false);
     }
   });
 
   it('eventually alarms on bearing wear before failure', () => {
-    const s = of(run(21, faultScenario(21, 'bearing_wear', 'M3')), 'M3');
-    const a = runAlarm(s, ALARM_LIMITS.M3);
+    const s = of(run(21, faultScenario(21, 'bearing_wear', 'M8')), 'M8');
+    const a = runAlarm(s, ALARM_LIMITS.M8);
     const first = a.indexOf(true);
     const failAt = s.findIndex((x) => x.state === 'failed');
     expect(first).toBeGreaterThan(0);

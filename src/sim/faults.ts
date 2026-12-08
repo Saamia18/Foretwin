@@ -1,5 +1,5 @@
 /** Turns fault specs into per-sample effects on one machine. Pure. */
-import { FAULT_PROFILES } from './config';
+import { MACHINES, effectSizes } from './config';
 import type { FaultSpec, FaultType, MachineId, ProgressiveFaultSpec } from './types';
 
 export interface FaultEffects {
@@ -13,6 +13,8 @@ export interface FaultEffects {
   pressNoiseGain: number;
   energyFactor: number;
   loadPin: number;
+  /** Capability multiplier (max output, cooling or air delivery), 0 to 1. */
+  rateFactor: number;
   /** Vibration added by a shock event, mm/s. */
   shockAdd: number;
   dropout: 'nan' | 'flatline' | null;
@@ -26,7 +28,7 @@ export interface FaultEffects {
 
 export const NO_EFFECTS: FaultEffects = {
   heat: 0, vibGain: 1, vibLoad2: 0, vibNoiseGain: 1, impulseProb: 0, impulseGain: 1,
-  pressFactor: 1, pressNoiseGain: 1, energyFactor: 1, loadPin: 0, shockAdd: 0,
+  pressFactor: 1, pressNoiseGain: 1, energyFactor: 1, loadPin: 0, rateFactor: 1, shockAdd: 0,
   dropout: null, activeType: '', severity: 0, degrading: false,
 };
 
@@ -60,7 +62,7 @@ export function effectsAt(faults: readonly FaultSpec[], machine: MachineId, t: n
     if (f.kind === 'progressive') {
       if (t < f.onset) continue;
       const s = severityAt(f, t);
-      const p = FAULT_PROFILES[f.type];
+      const p = effectSizes(f.type, MACHINES[machine].type);
       e.degrading = true;
       e.activeType = f.type;
       e.severity = Math.max(e.severity, s);
@@ -74,6 +76,7 @@ export function effectsAt(faults: readonly FaultSpec[], machine: MachineId, t: n
       e.pressNoiseGain *= 1 + p.pressNoise * s;
       e.energyFactor *= 1 + p.energyRel * s;
       e.loadPin = Math.max(e.loadPin, Math.min(1, p.loadPin * s));
+      e.rateFactor *= Math.max(0, 1 - p.rateDrop * s);
     } else if (f.kind === 'shock') {
       for (const ev of f.events) {
         if (t >= ev.start && t < ev.start + ev.length) {

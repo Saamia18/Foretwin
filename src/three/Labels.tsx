@@ -7,8 +7,7 @@ import { useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import { Vector3 } from 'three';
-import { MACHINES } from '../sim/config';
-import { MACHINE_IDS, type MachineId } from '../sim/types';
+import { SCENE_IDS, type SceneId } from './types';
 import { StatusBadge } from '../ui/components/StatusBadge';
 import { STATUS } from '../ui/components/status';
 import { layoutLabels, type LabelBox } from './labelLayout';
@@ -19,7 +18,7 @@ import type { MachineVisuals } from './types';
 const LEADER = 18;
 const GAP = 6;
 
-function anchor(id: MachineId): [number, number, number] {
+function anchor(id: SceneId): [number, number, number] {
   const m = MACHINES_LAYOUT[id];
   return [m.pos[0], m.size[1] + 0.2, m.pos[1]];
 }
@@ -28,7 +27,7 @@ export function Labels({ machines }: { machines: MachineVisuals }) {
   const camera = useThree((s) => s.camera);
   const size = useThree((s) => s.size);
   const view = useSceneStore((s) => s.view);
-  const refs = useRef<Partial<Record<MachineId, { wrap: HTMLDivElement | null; box: HTMLButtonElement | null; leader: HTMLDivElement | null }>>>({});
+  const refs = useRef<Partial<Record<SceneId, { wrap: HTMLDivElement | null; box: HTMLButtonElement | null; leader: HTMLDivElement | null }>>>({});
   const last = useRef(0);
   const v = useRef(new Vector3());
   const compact = size.width < 560;
@@ -39,7 +38,7 @@ export function Labels({ machines }: { machines: MachineVisuals }) {
     if (t - last.current < 0.1) return;
     last.current = t;
     const boxes: LabelBox[] = [];
-    for (const id of MACHINE_IDS) {
+    for (const id of SCENE_IDS) {
       const r = refs.current[id];
       if (!r?.box || !r.wrap) continue;
       v.current.set(...anchor(id));
@@ -60,14 +59,14 @@ export function Labels({ machines }: { machines: MachineVisuals }) {
     }
     const levels = layoutLabels(boxes, GAP, 4, 6);
     for (const b of boxes) {
-      const leader = refs.current[b.id as MachineId]?.leader;
+      const leader = refs.current[b.id as SceneId]?.leader;
       if (leader) leader.style.height = `${LEADER + (levels[b.id] ?? 0) * (b.h + GAP)}px`;
     }
   });
 
   return (
     <>
-      {MACHINE_IDS.map((id) => {
+      {SCENE_IDS.map((id) => {
         const status = machines[id].status;
         return (
           <Html key={id} position={anchor(id)} zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
@@ -83,7 +82,7 @@ export function Labels({ machines }: { machines: MachineVisuals }) {
                 }}
                 type="button"
                 onClick={() => focus(id)}
-                aria-label={`${id} ${MACHINES[id].name}, ${STATUS[status].label}. Fly the camera here.`}
+                aria-label={`${id} ${MACHINES_LAYOUT[id].short}, ${STATUS[status].label}. Fly the camera here.`}
                 className="pointer-events-auto flex items-center gap-1.5 whitespace-nowrap rounded-pill border border-line bg-panel/95 py-1 pl-2.5 pr-1 text-xs shadow-soft transition duration-200 ease-out hover:-translate-y-0.5"
               >
                 <span className="font-mono font-medium text-ink">{id}</span>

@@ -7,12 +7,12 @@ import { faultScenario, healthyScenario } from './scenario';
 import { kurtosis, mean, of, std, window } from './testUtil';
 import { FAULT_TYPES, MACHINE_IDS, type FaultType, type MachineId, type Scenario } from './types';
 
-const BOUNDS = { temp: [10, 160], vib: [0, 60], press: [0, 12], energy: [0, 3], load: [0, 1] } as const;
+const BOUNDS = { temp: [10, 160], vib: [0, 60], press: [0, 20], energy: [0, 40], load: [0, 1], throughput: [0, 1] } as const;
 
 describe('stepMachine', () => {
   it('is pure: same input, same output, input untouched', () => {
     const s0 = initMachine(MACHINES.M3, 24, 0.7, 123);
-    const input = { demand: 0.7, enabled: true, starved: false, ambient: 24, health: 1, effects: NO_EFFECTS };
+    const input = { mode: 'produce', work: 0.7, ambient: 24, health: 1, effects: NO_EFFECTS } as const;
     const copy = JSON.stringify(s0);
     expect(stepMachine(MACHINES.M3, s0, input)).toEqual(stepMachine(MACHINES.M3, s0, input));
     expect(JSON.stringify(s0)).toBe(copy);
@@ -22,9 +22,26 @@ describe('stepMachine', () => {
     let s = initMachine(MACHINES.M1, 24, 0.3, 1);
     const start = s.T;
     for (let i = 0; i < 200; i++) {
-      s = stepMachine(MACHINES.M1, s, { demand: 0.9, enabled: true, starved: false, ambient: 24, health: 1, effects: NO_EFFECTS }).state;
+      s = stepMachine(MACHINES.M1, s, { mode: 'produce', work: 0.9, ambient: 24, health: 1, effects: NO_EFFECTS }).state;
     }
-    expect(s.T).toBeGreaterThan(start + 20);
+    expect(s.T).toBeGreaterThan(start + 15);
+  });
+
+  it('idles at idleLoad when starved or blocked, and draws nothing when off', () => {
+    const s0 = initMachine(MACHINES.M1, 24, 0.7, 5);
+    const idle = stepMachine(MACHINES.M1, s0, { mode: 'idle', work: 0, ambient: 24, health: 1, effects: NO_EFFECTS });
+    expect(idle.reading.load).toBe(MACHINES.M1.idleLoad);
+    expect(idle.reading.energy).toBeGreaterThan(0);
+    const off = stepMachine(MACHINES.M1, s0, { mode: 'off', work: 0.7, ambient: 24, health: 1, effects: NO_EFFECTS });
+    expect(off.on).toBe(false);
+    expect(off.reading.energy).toBe(0);
+    expect(off.reading.load).toBe(0);
+  });
+
+  it('a plant-set pressure is read like a gauge, even when off', () => {
+    const s0 = initMachine(MACHINES.M5, 24, 0.7, 5);
+    const r = stepMachine(MACHINES.M5, s0, { mode: 'off', work: 0, ambient: 24, health: 1, effects: NO_EFFECTS, pressure: 3.2 });
+    expect(Math.abs(r.reading.press - 3.2)).toBeLessThan(0.5);
   });
 });
 
@@ -35,7 +52,7 @@ describe('sane bounds', () => {
   }
   it.each(scenarios)('%s stays within physical bounds', (_n, seed, sc) => {
     for (const s of run(seed, sc)) {
-      for (const k of ['temp', 'vib', 'press', 'energy', 'load'] as const) {
+      for (const k of ['temp', 'vib', 'press', 'energy', 'load', 'throughput'] as const) {
         const v = s[k];
         if (Number.isNaN(v)) continue;
         expect(v, `${k} at t=${s.t} ${s.machine}`).toBeGreaterThanOrEqual(BOUNDS[k][0]);
@@ -43,6 +60,10 @@ describe('sane bounds', () => {
       }
       expect(s.health).toBeGreaterThanOrEqual(0);
       expect(s.health).toBeLessThanOrEqual(1);
+      if (s.bufferIn !== null) {
+        expect(s.bufferIn).toBeGreaterThanOrEqual(0);
+        expect(s.bufferIn).toBeLessThanOrEqual(1);
+      }
     }
   });
   it('covers every fault type', () => {
@@ -52,9 +73,9 @@ describe('sane bounds', () => {
 });
 
 describe('bearing wear', () => {
-  const sc = faultScenario(21, 'bearing_wear', 'M3');
+  const sc = faultScenario(21, 'bearing_wear', 'M8');
   const spec = sc.faults[0]!;
-  const m3 = of(run(21, sc), 'M3');
+  const m3 = of(run(21, sc), 'M8');
 
   it('health index is monotonic non-increasing and reaches 0, then the machine fails', () => {
     for (let i = 1; i < m3.length; i++) expect(m3[i]!.health).toBeLessThanOrEqual(m3[i - 1]!.health);
@@ -70,7 +91,7 @@ describe('bearing wear', () => {
 
   it('vibration grows as health falls', () => {
     if (spec.kind !== 'progressive') throw new Error('expected progressive');
-    const healthy = of(run(21, healthyScenario(21)), 'M3');
+    const healthy = of(run(21, healthyScenario(21)), 'M8');
     const fa = failureTime(spec);
     const late = (s: typeof m3) => mean(window(s, fa - 30, fa).map((x) => x.vib));
     expect(late(m3) / late(healthy)).toBeGreaterThan(2.5);
@@ -124,14 +145,17 @@ describe('sensor dropout', () => {
 });
 
 describe('signature faults have distinct footprints', () => {
-  // Same seed => same demand and noise streams, so fault vs healthy isolates the fault.
+  // Same seed => same demand and noise streams, so fault vs healthy isolates the fault. The window is the
+  // 60 samples before the faulty machine fails or another machine stops, whichever comes first.
   function compare(type: FaultType, m: MachineId, seed = 7) {
     const sc = faultScenario(seed, type, m);
     const spec = sc.faults[0]!;
     if (spec.kind !== 'progressive') throw new Error('expected progressive');
-    const fa = Math.min(failureTime(spec), sc.length);
-    const F = window(of(run(seed, sc), m), fa - 60, fa);
-    const H = window(of(run(seed, healthyScenario(seed)), m), fa - 60, fa);
+    const all = run(seed, sc);
+    const firstOtherStop = all.find((x) => x.machine !== m && x.runState !== 'running')?.t ?? sc.length;
+    const end = Math.min(failureTime(spec), firstOtherStop, sc.length);
+    const F = window(of(all, m), end - 60, end);
+    const H = window(of(run(seed, healthyScenario(seed)), m), end - 60, end);
     const r = (k: 'temp' | 'vib' | 'press' | 'energy') => mean(F.map((x) => x[k])) / mean(H.map((x) => x[k]));
     const vib = (a: typeof F) => a.map((x) => x.vib);
     return {
@@ -142,8 +166,8 @@ describe('signature faults have distinct footprints', () => {
     };
   }
 
-  it('rotor unbalance (motor): vibration up, little else', () => {
-    const c = compare('rotor_unbalance', 'M3');
+  it('agitator unbalance (mixer): vibration up, little else', () => {
+    const c = compare('agitator_unbalance', 'M1');
     expect(c.vib).toBeGreaterThan(2);
     for (const k of ['temp', 'press', 'energy'] as const) expect(Math.abs(c[k] - 1)).toBeLessThan(0.03);
   });
@@ -156,15 +180,28 @@ describe('signature faults have distinct footprints', () => {
     expect(c.energy).toBeLessThan(0.85);
   });
 
-  it('pinion pitting (gearbox): vibration peak and kurtosis up, temperature slowly up', () => {
-    const c = compare('pinion_pitting', 'M4');
+  it('filter clog (pump): pressure and energy down smoothly, without impulses', () => {
+    const c = compare('filter_clog', 'M2');
+    expect(c.press).toBeLessThan(0.85);
+    expect(c.energy).toBeLessThan(0.95);
+    expect(c.kurtF).toBeLessThan(c.kurtH + 1);
+  });
+
+  it('refrigerant leak (chiller): pressure down, temperature up', () => {
+    const c = compare('refrigerant_leak', 'M3');
+    expect(c.press).toBeLessThan(0.85);
+    expect(c.temp).toBeGreaterThan(1.1);
+  });
+
+  it('pinion pitting (conveyor gearbox): vibration peak and kurtosis up, temperature slowly up', () => {
+    const c = compare('pinion_pitting', 'M8');
     expect(c.peak).toBeGreaterThan(2);
     expect(c.kurtF).toBeGreaterThan(c.kurtH + 2);
     expect(c.temp).toBeGreaterThan(1.03);
   });
 
   it('air leak (compressor): pressure down while energy rises', () => {
-    const c = compare('air_leak', 'M1');
+    const c = compare('air_leak', 'M9');
     expect(c.press).toBeLessThan(0.8);
     expect(c.energy).toBeGreaterThan(1.2);
     expect(Math.abs(c.vib - 1)).toBeLessThan(0.05);
@@ -173,6 +210,7 @@ describe('signature faults have distinct footprints', () => {
   it('only eligible faults can be assigned', () => {
     expect(() => faultScenario(1, 'cavitation', 'M3')).toThrow();
     expect(() => faultScenario(1, 'air_leak', 'M4')).toThrow();
+    expect(() => faultScenario(1, 'capper_jam', 'M7')).toThrow();
   });
 
   it('effects are neutral before onset', () => {

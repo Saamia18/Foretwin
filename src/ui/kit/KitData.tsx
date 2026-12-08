@@ -79,7 +79,7 @@ export function KitData() {
           </KitCell>
           <KitCell label="Drawer panel">
             <div className="flex h-56 w-full justify-end overflow-hidden rounded-card bg-ink/20">
-              <DrawerPanel title="M3 Drive motor" onClose={() => {}} className="max-w-[280px]">
+              <DrawerPanel title="M3 Chiller" onClose={() => {}} className="max-w-[280px]">
                 Readings, alerts and recommendations for one machine.
               </DrawerPanel>
             </div>
@@ -93,7 +93,7 @@ export function KitData() {
         >
           All machines return to healthy and the clock restarts.
         </Modal>
-        <Drawer open={drawer} onClose={() => setDrawer(false)} title="M3 Drive motor">
+        <Drawer open={drawer} onClose={() => setDrawer(false)} title="M3 Chiller">
           Readings, alerts and recommendations for one machine.
         </Drawer>
       </KitSection>

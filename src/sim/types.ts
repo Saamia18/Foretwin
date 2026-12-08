@@ -1,25 +1,57 @@
 /** Shared simulator types. No runtime code beyond constant lists. */
 
-export const MACHINE_IDS = ['M1', 'M2', 'M3', 'M4'] as const;
+export const MACHINE_IDS = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9'] as const;
 export type MachineId = (typeof MACHINE_IDS)[number];
 
+export const MACHINE_TYPES = [
+  'mixer', 'pump', 'chiller', 'filler', 'capper', 'labeller', 'packer', 'conveyor', 'compressor',
+] as const;
+export type MachineType = (typeof MACHINE_TYPES)[number];
+
+export const ZONES = ['preparation', 'line', 'utilities'] as const;
+export type Zone = (typeof ZONES)[number];
+
 export const FAULT_TYPES = [
+  // Generic
   'bearing_wear',
   'overheating',
   'pressure_drop',
   'overload',
   'sensor_dropout',
   'shock',
-  'air_leak',
+  // Signature, by machine type
+  'agitator_unbalance',
   'cavitation',
-  'rotor_unbalance',
+  'filter_clog',
+  'refrigerant_leak',
+  'fan_unbalance',
+  'valve_sticking',
+  'bearing_seizure',
+  'chuck_wear',
+  'capper_jam',
+  'packer_jam',
+  'air_leak',
   'pinion_pitting',
+  'belt_overload',
+  'belt_snap',
 ] as const;
 export type FaultType = (typeof FAULT_TYPES)[number];
 export type EpisodicFault = 'sensor_dropout' | 'shock';
+/** Faults with a severity ramp: gradual ones (predictable) and sudden ones (a 2 to 3 sample ramp, then a stop). */
 export type ProgressiveFault = Exclude<FaultType, EpisodicFault>;
+export type FaultMode = 'gradual' | 'sudden' | 'episodic';
+/** What a sample's fault_type column may hold. "induced" = the effect comes from another machine. */
+export type LoggedFault = FaultType | 'induced' | '';
 
 export type HealthState = 'healthy' | 'degrading' | 'failed';
+
+export const RUN_STATES = ['running', 'starved', 'blocked', 'tripped', 'failed'] as const;
+/**
+ * running: producing. starved: powered, nothing to work on. blocked: powered, nowhere to put output.
+ * tripped: stopped by a protection (quality hold, low air) or an operator stop, no damage.
+ * failed: the machine itself has broken down.
+ */
+export type RunState = (typeof RUN_STATES)[number];
 
 /** A fault whose severity ramps 0 -> 1 from onset; the machine fails when it reaches 1. */
 export interface ProgressiveFaultSpec {
@@ -64,7 +96,7 @@ export interface ShockFaultSpec {
 
 export type FaultSpec = ProgressiveFaultSpec | DropoutFaultSpec | ShockFaultSpec;
 
-/** A planned stop over samples [start, end). */
+/** A planned (operator) stop over samples [start, end). The machine is tripped, not damaged. */
 export interface StopSpec {
   machine: MachineId;
   start: number;
@@ -84,7 +116,7 @@ export interface Reading {
   temp: number;
   /** Vibration RMS, mm/s. */
   vib: number;
-  /** Pressure, bar (line pressure for M1/M2, oil pressure for M3/M4). */
+  /** Pressure, bar (what it measures depends on the machine, see roster.ts). */
   press: number;
   /** Electrical power, kW. */
   energy: number;
@@ -96,13 +128,20 @@ export interface Sample extends Reading {
   t: number;
   machine: MachineId;
   state: HealthState;
-  faultType: FaultType | '';
+  faultType: LoggedFault;
   /** Samples until failure; null if this machine does not fail in the scenario. */
   ttf: number | null;
   /** Health index, 1 = new, 0 = failed. Ground truth, not a sensor. */
   health: number;
-  /** Fraction of rated output delivered this sample. 0 if down or starved. */
+  /** Fraction of rated output delivered this sample, 0 to 1. */
   throughput: number;
+  runState: RunState;
+  /** Root-cause machine when this machine is affected by another one, '' otherwise. */
+  cause: MachineId | '';
+  /** Fill of the inbound material buffer after this sample, 0 to 1; null if the machine has none. */
+  bufferIn: number | null;
+  /** Powered and not failed. */
   running: boolean;
+  /** runState === 'starved' (kept for older callers). */
   starved: boolean;
 }

@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { MACHINE_IDS } from '../sim/types';
+import { SCENE_IDS } from './types';
 import { MACHINES_LAYOUT, SLAB, boxCorners, fitDistance, presetFor } from './layout';
 import type { Vec3, ViewName } from './types';
 
 describe('layout', () => {
   it('keeps machines on the slab, upstream to downstream left to right, without overlap', () => {
-    const xs = MACHINE_IDS.map((m) => MACHINES_LAYOUT[m].pos[0]);
+    const xs = SCENE_IDS.map((m) => MACHINES_LAYOUT[m].pos[0]);
     expect([...xs].sort((a, b) => a - b)).toEqual(xs);
-    for (let i = 1; i < MACHINE_IDS.length; i++) {
-      const a = MACHINES_LAYOUT[MACHINE_IDS[i - 1]!];
-      const b = MACHINES_LAYOUT[MACHINE_IDS[i]!];
+    for (let i = 1; i < SCENE_IDS.length; i++) {
+      const a = MACHINES_LAYOUT[SCENE_IDS[i - 1]!];
+      const b = MACHINES_LAYOUT[SCENE_IDS[i]!];
       expect(b.pos[0] - b.size[0] / 2).toBeGreaterThan(a.pos[0] + a.size[0] / 2 - 0.4);
     }
-    for (const m of MACHINE_IDS) {
+    for (const m of SCENE_IDS) {
       const { pos, size } = MACHINES_LAYOUT[m];
       expect(Math.abs(pos[0]) + size[0] / 2).toBeLessThan(SLAB.w / 2);
       expect(Math.abs(pos[1]) + size[2] / 2).toBeLessThan(SLAB.d / 2);
@@ -30,7 +30,7 @@ describe('layout', () => {
   });
 
   it('every preset sits above the slab and in front of its target', () => {
-    const views: ViewName[] = ['overview', 'top', ...MACHINE_IDS];
+    const views: ViewName[] = ['overview', 'top', ...SCENE_IDS];
     for (const aspect of [0.5, 1, 1.6]) {
       for (const v of views) {
         const p = presetFor(v, aspect);

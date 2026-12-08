@@ -1,9 +1,14 @@
 /**
- * Every simulator constant lives here. Values are chosen to be plausible for a
- * small bench-scale line (0.5 HP motor class), not taken from any real plant.
+ * Every simulator constant lives here (machine parameters in roster.ts, fault
+ * profiles in faultCatalog.ts, both re-exported). All values are illustrative
+ * numbers for a simplified bottling plant, not taken from any real plant.
  * docs/sim-spec.md explains each one.
  */
-import type { FaultType, MachineId, ProgressiveFault } from './types';
+import { MACHINES, type MachineConfig } from './roster';
+import type { MachineId } from './types';
+
+export * from './roster';
+export * from './faultCatalog';
 
 type Range = readonly [number, number];
 
@@ -27,7 +32,12 @@ export const SIM = {
 export const SEEDS = { train: [1, 200] as Range, test: [1001, 1060] as Range } as const;
 
 export const DATASET = {
-  healthyFraction: 0.4,
+  /** Shares of runs: healthy, single gradual or episodic fault, cascade (sudden fault or operator stop). */
+  healthyFraction: 0.3,
+  cascadeFraction: 0.2,
+  /** Operator stops in cascade runs: start and length in samples. */
+  stopStart: [60, 300] as Range,
+  stopLength: [20, 90] as Range,
   /** Seed for shuffling which run gets which fault (not for noise). */
   planSeed: 586,
 } as const;
@@ -35,7 +45,7 @@ export const DATASET = {
 /** Label horizon used by the risk model: "fails within the next N samples". */
 export const LABELS = { riskHorizon: 120 } as const;
 
-/** Line demand: piecewise-constant setpoints smoothed by a first-order lag. */
+/** Line speed demand: piecewise-constant setpoints smoothed by a first-order lag. */
 export const DEMAND = {
   setpointRange: [0.45, 0.95] as Range,
   holdRange: [40, 120] as Range,
@@ -43,141 +53,78 @@ export const DEMAND = {
   noise: 0.01,
 } as const;
 
-/** Per-machine load jitter around the line demand. */
+/** Per-machine load jitter around the work it is doing. */
 export const LOAD_NOISE = 0.015;
 /** Sensor floor when a machine is off. */
 export const OFF_NOISE = { vib: 0.03, press: 0.02 } as const;
 
-export interface MachineConfig {
-  id: MachineId;
-  name: string;
-  kind: 'compressor' | 'pump' | 'motor' | 'gearbox';
-  /** Machine load = line demand x loadScale (+ jitter). */
-  loadScale: number;
-  /** Temperature target = ambient + kLoad * load + fault heat; first-order lag with time constant tau (samples). */
-  temp: { tau: number; kLoad: number; noise: number };
-  /** Vibration RMS = base + kLoad * load, before fault gains. Noise = noiseRel * v + noiseAbs. */
-  vib: { base: number; kLoad: number; noiseRel: number; noiseAbs: number };
-  /** Pressure = base + kLoad * load; oil pressure also falls by tempCoef per C above the nominal temperature. */
-  press: { base: number; kLoad: number; tempCoef: number; noiseRel: number; what: string };
-  /** Power = base + kLoad * load^2. */
-  energy: { base: number; kLoad: number; noiseRel: number };
-  faults: readonly FaultType[];
-}
+/**
+ * Material buffers, one per material edge. Content is measured in sim-minutes of rated
+ * flow (a machine at throughput 1 moves 1 unit per sample). `bottles` is how many bottles
+ * (or bottle-equivalents of liquid) the buffer holds when full, for the 3D queue.
+ * `target` is the fill the line controller steers towards.
+ */
+export const BUFFERS = {
+  'M1-M2': { minutes: 40, bottles: 400, target: 0.6, label: 'Mixer tank' },
+  'M2-M4': { minutes: 8, bottles: 80, target: 0.5, label: 'Filler bowl and product pipe' },
+  'M4-M5': { minutes: 6, bottles: 24, target: 0.5, label: 'Accumulation conveyor, filler to capper' },
+  'M5-M6': { minutes: 5, bottles: 20, target: 0.5, label: 'Accumulation conveyor, capper to labeller' },
+  'M6-M7': { minutes: 7, bottles: 28, target: 0.5, label: 'Accumulation conveyor, labeller to packer' },
+} as const;
+export type MaterialEdgeId = keyof typeof BUFFERS;
 
-const EPISODIC = ['sensor_dropout', 'shock'] as const;
-
-export const MACHINES: Record<MachineId, MachineConfig> = {
-  M1: {
-    id: 'M1',
-    name: 'Air compressor',
-    kind: 'compressor',
-    loadScale: 0.95,
-    temp: { tau: 20, kLoad: 55, noise: 0.35 },
-    vib: { base: 1.6, kLoad: 1.6, noiseRel: 0.04, noiseAbs: 0.03 },
-    press: { base: 7.2, kLoad: -0.4, tempCoef: 0, noiseRel: 0.012, what: 'receiver line pressure' },
-    energy: { base: 0.25, kLoad: 1.0, noiseRel: 0.02 },
-    faults: ['bearing_wear', 'overheating', 'air_leak', ...EPISODIC],
+/** Plant-level propagation constants. */
+export const PLANT = {
+  /** Speed trim per unit of buffer error: want = lineSpeed * (1 + bufferGain * (target - fill_out)). */
+  bufferGain: 0.3,
+  /** A buffer at or below this content (sim-minutes) counts as empty; this close to capacity counts as full. */
+  emptyEps: 1e-9,
+  product: {
+    /** Chilled product setpoint, C. */
+    setpoint: 4,
+    /** Product temperature lag, samples (product in pipe and bowl warms slowly). */
+    tau: 12,
+    /** Chiller capacity needed to hold the setpoint (the chiller has margin above this). */
+    capacityNeeded: 0.6,
+    /** Quality hold: the filler trips after `tripDelay` consecutive samples above `tripLimit`. */
+    tripLimit: 8,
+    tripDelay: 10,
+    /** The hold releases once the product is back below this. */
+    releaseBelow: 7,
   },
-  M2: {
-    id: 'M2',
-    name: 'Centrifugal slurry pump',
-    kind: 'pump',
-    loadScale: 0.9,
-    temp: { tau: 10, kLoad: 22, noise: 0.25 },
-    vib: { base: 1.3, kLoad: 1.4, noiseRel: 0.05, noiseAbs: 0.03 },
-    press: { base: 0.8, kLoad: 1.6, tempCoef: 0, noiseRel: 0.015, what: 'discharge pressure' },
-    energy: { base: 0.15, kLoad: 0.6, noiseRel: 0.02 },
-    faults: ['bearing_wear', 'pressure_drop', 'cavitation', ...EPISODIC],
+  air: {
+    /** Receiver pressure lag, samples. */
+    tau: 4,
+    /** Capper and packer slow below this pressure (bar)... */
+    slowBelow: 5.8,
+    /** ...down to this fraction of rated speed at the trip pressure... */
+    minSpeed: 0.4,
+    /** ...and trip below this. They restart once pressure is back above resumeAbove. */
+    tripBelow: 4.6,
+    resumeAbove: 5.0,
   },
-  M3: {
-    id: 'M3',
-    name: 'Induction motor (0.5 HP class)',
-    kind: 'motor',
-    loadScale: 1,
-    temp: { tau: 25, kLoad: 36, noise: 0.3 },
-    vib: { base: 0.5, kLoad: 0.9, noiseRel: 0.04, noiseAbs: 0.02 },
-    press: { base: 1.0, kLoad: 0.2, tempCoef: 0.006, noiseRel: 0.012, what: 'bearing lube-oil pressure' },
-    energy: { base: 0.08, kLoad: 0.42, noiseRel: 0.02 },
-    faults: ['bearing_wear', 'overheating', 'pressure_drop', 'overload', 'rotor_unbalance', ...EPISODIC],
-  },
-  M4: {
-    id: 'M4',
-    name: 'Helical gearbox',
-    kind: 'gearbox',
-    loadScale: 1,
-    temp: { tau: 30, kLoad: 34, noise: 0.3 },
-    vib: { base: 0.9, kLoad: 1.3, noiseRel: 0.04, noiseAbs: 0.03 },
-    press: { base: 1.6, kLoad: 0.4, tempCoef: 0.006, noiseRel: 0.012, what: 'gear lube-oil pressure' },
-    energy: { base: 0.03, kLoad: 0.03, noiseRel: 0.02 },
-    faults: ['bearing_wear', 'overheating', 'pressure_drop', 'overload', 'pinion_pitting', ...EPISODIC],
-  },
-};
-
-/** Upstream to downstream. */
-export const LINE_ORDER: readonly MachineId[] = ['M1', 'M2', 'M3', 'M4'];
+  /** Chiller load = base + perFlow * transfer pump throughput. */
+  chillerWork: { base: 0.35, perFlow: 0.6 },
+  /** Compressor load = base + perSpeed * line speed (air demand follows the line speed setting). */
+  compressorWork: { base: 0.3, perSpeed: 0.35 },
+} as const;
 
 /** Nominal temperature at load 0.75 and default ambient; reference for oil viscosity. */
 export function nominalTemp(cfg: MachineConfig): number {
   return SIM.defaultAmbient + cfg.temp.kLoad * 0.75;
 }
 
-/**
- * Effect sizes at full severity (s = 1). Each effect scales with s:
- *  heat        +heat * s  C added to the temperature target
- *  vibRel      vibration x (1 + vibRel * s)
- *  vibExp      vibration x exp(vibExp * s)          (bearing wear: exponential growth)
- *  vibLoad2    vibration + vibLoad2 * s * load^2   (unbalance: centrifugal force)
- *  vibNoise    vibration noise x (1 + vibNoise * s)
- *  impulseProb chance per sample of an impulse = impulseProb * s
- *  impulseGain impulse multiplies vibration by 1 + impulseGain * s
- *  pressDrop   pressure x (1 - pressDrop * s)
- *  pressNoise  pressure noise x (1 + pressNoise * s)
- *  energyRel   power x (1 + energyRel * s)
- *  loadPin     load pulled towards 1 by min(1, loadPin * s)
- */
-export interface ProgressiveProfile {
-  onset: Range;
-  duration: Range;
-  shape: Range;
-  heat: number;
-  vibRel: number;
-  vibExp: number;
-  vibLoad2: number;
-  vibNoise: number;
-  impulseProb: number;
-  impulseGain: number;
-  pressDrop: number;
-  pressNoise: number;
-  energyRel: number;
-  loadPin: number;
+export const CHANNELS = ['temp', 'vib', 'press', 'energy'] as const;
+export type Channel = (typeof CHANNELS)[number];
+
+export interface ChannelSpec {
+  /** Healthy value at load 0.75 and 24 C ambient. */
+  nominal: number;
+  /** Sensor noise standard deviation at nominal. */
+  noise: number;
+  /** Alarm limit: upper for temp, vib and energy; lower for pressure. */
+  limit: number;
 }
-
-const NONE = {
-  heat: 0, vibRel: 0, vibExp: 0, vibLoad2: 0, vibNoise: 0, impulseProb: 0,
-  impulseGain: 0, pressDrop: 0, pressNoise: 0, energyRel: 0, loadPin: 0,
-};
-
-/**
- * Every progressive fault takes at least 140 samples from onset to failure (> riskHorizon),
- * and onset + duration stays below runLength so every failure lands inside the run.
- */
-export const FAULT_PROFILES: Record<ProgressiveFault, ProgressiveProfile> = {
-  bearing_wear: { ...NONE, onset: [40, 150], duration: [200, 320], shape: [1.6, 2.4], vibExp: 1.6, heat: 9, energyRel: 0.12 },
-  overheating: { ...NONE, onset: [60, 200], duration: [140, 240], shape: [1, 1.4], heat: 42, energyRel: 0.06 },
-  pressure_drop: { ...NONE, onset: [60, 200], duration: [140, 260], shape: [1, 1.5], pressDrop: 0.55, heat: 3 },
-  overload: { ...NONE, onset: [60, 200], duration: [140, 240], shape: [1, 1.3], loadPin: 4, heat: 22, vibRel: 0.6, energyRel: 0.35 },
-  air_leak: { ...NONE, onset: [60, 190], duration: [160, 280], shape: [1, 1.5], pressDrop: 0.4, energyRel: 0.45, heat: 5 },
-  cavitation: {
-    ...NONE, onset: [60, 190], duration: [160, 280], shape: [1, 1.5],
-    pressDrop: 0.35, pressNoise: 7, vibNoise: 4, impulseProb: 0.1, impulseGain: 1.2, energyRel: -0.3,
-  },
-  rotor_unbalance: { ...NONE, onset: [40, 150], duration: [200, 320], shape: [1.2, 1.8], vibLoad2: 4 },
-  pinion_pitting: { ...NONE, onset: [40, 150], duration: [200, 320], shape: [1.2, 1.8], impulseProb: 0.12, impulseGain: 3, heat: 7, energyRel: 0.04 },
-};
-
-export const DROPOUT_PROFILE = { episodes: [1, 3] as Range, length: [5, 40] as Range, nanShare: 0.5 } as const;
-export const SHOCK_PROFILE = { events: [1, 3] as Range, length: [1, 2] as Range, amplitude: [4, 9] as Range } as const;
 
 /** Fixed-threshold baseline alarm (the baseline to beat). */
 export const BASELINE_ALARM = {
@@ -191,7 +138,28 @@ export const BASELINE_ALARM = {
   vibFactor: 1.5,
   /** Temperature limit = healthy full-load temperature at default ambient + tempMargin C. */
   tempMargin: 12,
+  /** Pressure low limit = pressLowFactor x nominal. Energy limit = energyFactor x full-load power. */
+  pressLowFactor: 0.75,
+  energyFactor: 1.3,
 } as const;
+
+/** Nominal value, noise and limit for each channel of a machine, derived from its parameters. */
+export function channelSpecs(cfg: MachineConfig): Record<Channel, ChannelSpec> {
+  const L = 0.75;
+  const vib = cfg.vib.base + cfg.vib.kLoad * L;
+  const press = cfg.press.base + cfg.press.kLoad * L;
+  const energy = cfg.energy.base + cfg.energy.kLoad * L * L;
+  return {
+    temp: { nominal: nominalTemp(cfg), noise: cfg.temp.noise, limit: SIM.defaultAmbient + cfg.temp.kLoad + BASELINE_ALARM.tempMargin },
+    vib: { nominal: vib, noise: cfg.vib.noiseRel * vib + cfg.vib.noiseAbs, limit: BASELINE_ALARM.vibFactor * (cfg.vib.base + cfg.vib.kLoad) },
+    press: { nominal: press, noise: cfg.press.noiseRel * cfg.press.base, limit: BASELINE_ALARM.pressLowFactor * press },
+    energy: { nominal: energy, noise: cfg.energy.noiseRel * energy, limit: BASELINE_ALARM.energyFactor * (cfg.energy.base + cfg.energy.kLoad) },
+  };
+}
+
+export const CHANNEL_SPECS = Object.fromEntries(
+  (Object.keys(MACHINES) as MachineId[]).map((id) => [id, channelSpecs(MACHINES[id])]),
+) as Record<MachineId, Record<Channel, ChannelSpec>>;
 
 /** Illustrative time-of-use tariff for the energy page. Not a real price. */
 export const TARIFF = { offPeak: 0.1, peak: 0.22, peakStartHour: 8, peakEndHour: 20, unit: 'per kWh' } as const;

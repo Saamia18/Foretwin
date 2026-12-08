@@ -6,7 +6,7 @@ import { useLayoutEffect, useMemo, useRef, type MutableRefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { BoxGeometry, Color, CylinderGeometry, DataTexture, InstancedMesh, Matrix4, Quaternion, RepeatWrapping, RGBAFormat, Vector3 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { MACHINE_IDS } from '../sim/types';
+import { SCENE_IDS } from './types';
 import { dampFactor } from './fly';
 import { mergeParts, place } from './geometry/merge';
 import { CONVEYOR } from './layout';
@@ -90,7 +90,7 @@ export function Conveyor({ machines, reduced }: { machines: MutableRefObject<Mac
 
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 0.1);
-    const lineStopped = MACHINE_IDS.some((id) => machines.current[id].status === 'stopped');
+    const lineStopped = SCENE_IDS.some((id) => machines.current[id].status === 'stopped');
     const goal = reduced || lineStopped ? 0 : SPEED;
     speed.current += (goal - speed.current) * (reduced ? 1 : dampFactor(3, dt));
     const d = speed.current * dt;

@@ -3,8 +3,7 @@
  * clicking the slab returns to the overview. The view marker updates outside React.
  */
 import { useEffect, useRef, type KeyboardEvent } from 'react';
-import { MACHINES } from '../sim/config';
-import { MACHINE_IDS, type MachineId } from '../sim/types';
+import { SCENE_IDS, type SceneId } from './types';
 import { STATUS } from '../ui/components/status';
 import { cx } from '../ui/cx';
 import { CONVEYOR, MACHINES_LAYOUT, SLAB } from './layout';
@@ -36,7 +35,7 @@ export function Minimap({ machines, className }: { machines: MachineVisuals; cla
     [],
   );
 
-  const onKey = (e: KeyboardEvent, id: MachineId) => {
+  const onKey = (e: KeyboardEvent, id: SceneId) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       focus(id);
@@ -61,7 +60,7 @@ export function Minimap({ machines, className }: { machines: MachineVisuals; cla
           <path d="M0 0 L-0.7 -1.5 A1.65 1.65 0 0 1 0.7 -1.5 Z" className="fill-ink/15" />
           <circle r={0.2} className="fill-ink/70" />
         </g>
-        {MACHINE_IDS.map((id) => {
+        {SCENE_IDS.map((id) => {
           const m = MACHINES_LAYOUT[id];
           const status = machines[id].status;
           const selected = view === id;
@@ -70,7 +69,7 @@ export function Minimap({ machines, className }: { machines: MachineVisuals; cla
               key={id}
               role="button"
               tabIndex={0}
-              aria-label={`${id} ${MACHINES[id].name}, ${STATUS[status].label}. Fly the camera here.`}
+              aria-label={`${id} ${MACHINES_LAYOUT[id].short}, ${STATUS[status].label}. Fly the camera here.`}
               aria-pressed={selected}
               onClick={() => focus(id)}
               onKeyDown={(e) => onKey(e, id)}

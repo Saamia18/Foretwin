@@ -5,7 +5,7 @@
  * Missing readings (NaN) neither raise nor clear: counters hold.
  */
 import { BASELINE_ALARM, MACHINES, SIM, type MachineConfig } from './config';
-import type { MachineId } from './types';
+import { MACHINE_IDS, type MachineId } from './types';
 
 export interface AlarmLimits {
   vib: number;
@@ -27,12 +27,7 @@ export function limitsFor(cfg: MachineConfig, opts = BASELINE_ALARM): AlarmLimit
   };
 }
 
-export const ALARM_LIMITS: Record<MachineId, AlarmLimits> = {
-  M1: limitsFor(MACHINES.M1),
-  M2: limitsFor(MACHINES.M2),
-  M3: limitsFor(MACHINES.M3),
-  M4: limitsFor(MACHINES.M4),
-};
+export const ALARM_LIMITS = Object.fromEntries(MACHINE_IDS.map((id) => [id, limitsFor(MACHINES[id])])) as Record<MachineId, AlarmLimits>;
 
 export function stepAlarm(
   prev: AlarmState,

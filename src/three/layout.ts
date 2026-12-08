@@ -2,13 +2,13 @@
  * Diorama layout in scene units (roughly decimetres). The slab top is y = 0.
  * Machines stand in a row, upstream (M1) on the left; the conveyor runs in front.
  */
-import type { MachineId } from '../sim/types';
+import type { SceneId } from './types';
 import type { Vec3, ViewName } from './types';
 
 export const SLAB = { w: 13, d: 6.8, h: 0.6, radius: 0.7 } as const;
 
 /** Footprint centre on the slab (x, z) and bounding size (w, h, d) of each machine. */
-export const MACHINES_LAYOUT: Record<MachineId, { pos: [number, number]; size: Vec3; short: string }> = {
+export const MACHINES_LAYOUT: Record<SceneId, { pos: [number, number]; size: Vec3; short: string }> = {
   M1: { pos: [-4.55, -0.45], size: [2.2, 1.6, 1.2], short: 'Compressor' },
   M2: { pos: [-1.55, -0.45], size: [2.0, 1.4, 1.3], short: 'Slurry pump' },
   M3: { pos: [1.6, -0.45], size: [1.9, 1.3, 1.0], short: 'Motor' },

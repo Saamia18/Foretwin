@@ -6,7 +6,7 @@
 import { useMemo, useRef, type MutableRefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Color, MeshBasicMaterial, MeshStandardMaterial, type Group } from 'three';
-import type { MachineId } from '../../sim/types';
+import type { SceneId } from '../types';
 import { dampFactor } from '../fly';
 import { glowTexture } from '../geometry/glowTexture';
 import { clay } from '../materials';
@@ -26,7 +26,7 @@ export interface MachineFx {
 
 const RING_OPACITY = { normal: 0.42, watch: 0.55, warning: 0.62, critical: 0.75, stopped: 0.16 } as const;
 
-export function useMachineFx(id: MachineId, machines: MutableRefObject<MachineVisuals>, reduced: boolean): MachineFx {
+export function useMachineFx(id: SceneId, machines: MutableRefObject<MachineVisuals>, reduced: boolean): MachineFx {
   const group = useRef<Group | null>(null);
   const spin = useRef(0);
   const mats = useMemo(() => {

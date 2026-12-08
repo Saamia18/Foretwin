@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { BoxGeometry, CatmullRomCurve3, LineBasicMaterial, TubeGeometry, Vector3 } from 'three';
-import { MACHINE_IDS } from '../sim/types';
+import { SCENE_IDS } from './types';
 import { gridGeometry, slabGeometry } from './geometry/slab';
 import { mergeParts, place } from './geometry/merge';
 import { CABLE_TRAY, MACHINES_LAYOUT, SLAB } from './layout';
@@ -27,7 +27,7 @@ function cableGeometry(offset: number, radius: number) {
   parts.push(
     place(new TubeGeometry(new CatmullRomCurve3([new Vector3(CABLE_TRAY.x0 + 0.2, 0.09, z), new Vector3(CABLE_TRAY.x1 - 0.2, 0.09, z)]), 8, radius, 8)),
   );
-  for (const id of MACHINE_IDS) {
+  for (const id of SCENE_IDS) {
     const m = MACHINES_LAYOUT[id];
     const x = m.pos[0] + offset * 0.6;
     const back = m.pos[1] - m.size[2] / 2 - 0.05;
