@@ -20,6 +20,7 @@ import { ProcessSystem } from './process/ProcessSystem';
 import { conveyorEmitter } from './process/emitters';
 import { fillerEmitter } from './process/fillerEmitter';
 import { prepEmitter } from './process/prepEmitter';
+import { finishEmitter } from './process/finishEmitter';
 import { MotionDriver, initMotion, type MachineMotion } from './process/MotionDriver';
 import type { BeltMotion } from './process/motion';
 import { MACHINE_IDS } from '../sim/types';
@@ -60,7 +61,7 @@ export default function FactoryScene({ machines, edges, plant, className }: Fact
   plantRef.current = plant;
   const beltRef = useRef<BeltMotion>({ speed: 0, travel: 0 });
   const motionRef = useRef<MachineMotion>(initMotion(machines));
-  const emitters = useMemo(() => [conveyorEmitter(), fillerEmitter(), prepEmitter()], []);
+  const emitters = useMemo(() => [conveyorEmitter(), fillerEmitter(), prepEmitter(), finishEmitter()], []);
   const [ready, setReady] = useState(false);
   const [canvasHex] = useState(() => tokenHex('canvas'));
   const [showFps] = useState(fpsEnabled);

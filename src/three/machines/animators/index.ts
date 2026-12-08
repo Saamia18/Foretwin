@@ -9,6 +9,7 @@ import type { Spin } from '../../process/motion';
 import type { EdgeVisuals, MachineVisual, PlantVisual } from '../../types';
 import { animateFiller } from './filler';
 import { animateChiller, animateMixer } from './prep';
+import { animateCapper, animateCompressor, animateConveyorDrive, animateLabeller } from './finish';
 
 export interface AnimContext {
   keyed: Record<string, Group | null>;
@@ -30,4 +31,8 @@ export const ANIMATORS: Partial<Record<MachineType, Animator>> = {
   filler: animateFiller,
   mixer: animateMixer,
   chiller: animateChiller,
+  capper: animateCapper,
+  labeller: animateLabeller,
+  compressor: animateCompressor,
+  conveyor: animateConveyorDrive,
 };
