@@ -15,6 +15,7 @@ import { Toasts } from '../twin/Toasts';
 import { SimControls } from '../twin/SimControls';
 import { StaleBadge } from '../twin/StaleBadge';
 import { useSimLoop } from '../useSimLoop';
+import { usePlantAudio } from '../../audio/usePlantAudio';
 
 const FactoryScene = lazy(() => import('../../three/FactoryScene'));
 
@@ -43,6 +44,7 @@ function useSceneData() {
 
 export function TwinPage() {
   const { scene: visuals, onReady } = useSceneData();
+  usePlantAudio();
   return (
     <TwoPane
       scene={

@@ -1,4 +1,5 @@
 import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { ui } from '../../audio/sfx';
 import { cx } from '../cx';
 
 export interface TabItem<T extends string> {
@@ -32,7 +33,7 @@ export function Tabs<T extends string>({ items, value, onChange, label, size = '
     if (next === undefined) return;
     e.preventDefault();
     const item = items[next];
-    if (item) onChange(item.id);
+    if (item) { ui.hover(); onChange(item.id); }
     refs.current[next]?.focus();
   };
 
@@ -56,7 +57,7 @@ export function Tabs<T extends string>({ items, value, onChange, label, size = '
             aria-selected={selected}
             tabIndex={selected ? 0 : -1}
             disabled={t.disabled}
-            onClick={() => onChange(t.id)}
+            onClick={() => { if (!selected) ui.click(); onChange(t.id); }}
             onKeyDown={(e) => onKey(e, i)}
             className={cx(
               'whitespace-nowrap rounded-pill font-medium transition duration-200 ease-out',

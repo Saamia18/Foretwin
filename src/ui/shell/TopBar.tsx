@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Pause, Play, Volume2, VolumeX } from 'lucide-react';
+import { Pause, Play } from 'lucide-react';
 import type { Route } from '../../router';
 import { Button } from '../components/Button';
 import { Tooltip } from '../components/Tooltip';
@@ -8,6 +8,7 @@ import { startDemo, stopDemo } from '../../demo/browserRunner';
 import { Wordmark } from './Logo';
 import { NavPills } from './NavPills';
 import { SimulatedPill } from './SimulatedPill';
+import { SoundControls } from './SoundControls';
 
 /**
  * Layout by width:
@@ -18,7 +19,7 @@ import { SimulatedPill } from './SimulatedPill';
  */
 export function TopBar({ route }: { route: Route }) {
   const ref = useRef<HTMLElement>(null);
-  const { soundOn, demoMode, toggleSound } = useShell();
+  const demoMode = useShell((s) => s.demoMode);
 
   useEffect(() => {
     const el = ref.current;
@@ -57,17 +58,7 @@ export function TopBar({ route }: { route: Route }) {
               <span className="hidden sm:inline">{demoMode ? 'Stop demo' : 'Demo'}</span>
             </Button>
           </Tooltip>
-          <Tooltip content={soundOn ? 'Mute sound' : 'Turn sound on'} side="bottom">
-            <Button
-              variant="secondary"
-              size="sm"
-              iconOnly
-              aria-pressed={soundOn}
-              aria-label="Sound"
-              onClick={toggleSound}
-              icon={soundOn ? <Volume2 aria-hidden className="h-4 w-4" /> : <VolumeX aria-hidden className="h-4 w-4" />}
-            />
-          </Tooltip>
+          <SoundControls />
         </div>
       </div>
     </header>
