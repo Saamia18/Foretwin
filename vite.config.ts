@@ -10,5 +10,7 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
     environment: 'node',
+    // Several tests run whole simulator shifts through the exported models; under full parallel load they can pass 5 s.
+    testTimeout: 20_000,
   },
 });

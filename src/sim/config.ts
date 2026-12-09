@@ -167,5 +167,8 @@ export const CHANNEL_SPECS = Object.fromEntries(
   (Object.keys(MACHINES) as MachineId[]).map((id) => [id, channelSpecs(MACHINES[id])]),
 ) as Record<MachineId, Record<Channel, ChannelSpec>>;
 
-/** Illustrative time-of-use tariff for the energy page. Not a real price. */
-export const TARIFF = { offPeak: 0.1, peak: 0.22, peakStartHour: 8, peakEndHour: 20, unit: 'per kWh' } as const;
+/**
+ * Illustrative time-of-use tariff for the energy page, in Indian rupees per kWh. Not a real
+ * price: always shown as "illustrative tariff".
+ */
+export const TARIFF = { offPeak: 6, peak: 9, peakStartHour: 8, peakEndHour: 20, currency: 'INR', symbol: '₹', unit: '₹ per kWh' } as const;

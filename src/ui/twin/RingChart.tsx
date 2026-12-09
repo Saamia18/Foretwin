@@ -6,6 +6,7 @@
 import { useEffect, useRef } from 'react';
 import type { MachineId } from '../../sim/types';
 import type { TraceColor } from '../components/Sparkline';
+import { cssRgb, drawRefLine, drawRuns, fitCanvas } from '../charts/canvas';
 import { cx } from '../cx';
 import { HISTORY_SAMPLES, type Series } from '../live/history';
 import { liveHistory, useLiveSim } from '../liveSim';
@@ -26,7 +27,7 @@ interface RingChartProps {
   className?: string;
 }
 
-const rgb = (el: Element, name: string, a = 1) => `rgb(${getComputedStyle(el).getPropertyValue(`--${name}`).trim() || '111 103 87'} / ${a})`;
+const rgb = cssRgb;
 
 export function RingChart({ machine, series, color, height, label, domain, threshold, fill = false, className }: RingChartProps) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -38,17 +39,8 @@ export function RingChart({ machine, series, color, height, label, domain, thres
     if (!ctx) return;
     const ring = liveHistory[machine][series];
     const colors = { line: rgb(canvas, color), area: rgb(canvas, color, 0.12), stale: rgb(canvas, 'faint'), ref: rgb(canvas, 'crit-ink', 0.7), text: rgb(canvas, 'muted') };
-    let w = 0;
     const draw = () => {
-      const cw = canvas.clientWidth;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      if (cw !== w || canvas.height !== Math.round(height * dpr)) {
-        w = cw;
-        canvas.width = Math.round(cw * dpr);
-        canvas.height = Math.round(height * dpr);
-      }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, height);
+      const w = fitCanvas(canvas, ctx, height);
       const n = ring.length;
       let lo = domain?.[0] ?? Infinity;
       let hi = domain?.[1] ?? -Infinity;
@@ -75,48 +67,10 @@ export function RingChart({ machine, series, color, height, label, domain, thres
       const x = (i: number) => w - (n - 1 - i) * dx;
       const linkUp = useLiveSim.getState().linkUp;
 
-      if (threshold) {
-        const ty = y(threshold.value);
-        ctx.save();
-        ctx.setLineDash([4, 3]);
-        ctx.strokeStyle = colors.ref;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(0, ty);
-        ctx.lineTo(w, ty);
-        ctx.stroke();
-        ctx.restore();
-        ctx.font = '10px "JetBrains Mono Variable", monospace';
-        ctx.fillStyle = colors.text;
-        ctx.textAlign = 'left';
-        ctx.textBaseline = ty < 14 ? 'top' : 'bottom';
-        ctx.fillText(threshold.label, 3, ty < 14 ? ty + 2 : ty - 2);
-      }
+      if (threshold) drawRefLine(ctx, w, y(threshold.value), threshold.label, colors.ref, colors.text);
 
-      // Runs of finite samples, drawn as separate paths so gaps stay gaps.
-      ctx.lineWidth = 1.75;
-      ctx.lineJoin = 'round';
-      ctx.lineCap = 'round';
-      let i = 0;
-      while (i < n) {
-        while (i < n && !Number.isFinite(ring.at(i))) i++;
-        const s = i;
-        while (i < n && Number.isFinite(ring.at(i))) i++;
-        if (i - s < 1) continue;
-        ctx.beginPath();
-        ctx.moveTo(x(s), y(ring.at(s)));
-        for (let k = s + 1; k < i; k++) ctx.lineTo(x(k), y(ring.at(k)));
-        if (i - s === 1) ctx.lineTo(x(s) + 0.5, y(ring.at(s)));
-        ctx.strokeStyle = linkUp ? colors.line : colors.stale;
-        ctx.stroke();
-        if (fill) {
-          ctx.lineTo(x(i - 1), height);
-          ctx.lineTo(x(s), height);
-          ctx.closePath();
-          ctx.fillStyle = linkUp ? colors.area : 'transparent';
-          ctx.fill();
-        }
-      }
+      const stroke = linkUp ? colors.line : colors.stale;
+      drawRuns(ctx, n, (i) => ring.at(i), x, y, { stroke, area: fill && linkUp ? colors.area : undefined, bottom: height });
       const lastV = n ? ring.at(n - 1) : NaN;
       if (Number.isFinite(lastV)) {
         ctx.beginPath();
