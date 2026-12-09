@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hrefFor, parseHash, ROUTES } from './router';
+import { hrefFor, parseHash, ROUTES, titleFor } from './router';
 
 describe('parseHash', () => {
   it('maps empty and root hashes to the twin', () => {
@@ -20,8 +20,10 @@ describe('parseHash', () => {
     expect(parseHash('#/lab?seed=4')).toBe('lab');
   });
 
-  it('falls back to the twin for unknown routes', () => {
-    expect(parseHash('#/nope')).toBe('twin');
+  it('sends unknown routes to the friendly 404', () => {
+    expect(parseHash('#/nope')).toBe('notfound');
+    expect(hrefFor('notfound')).toBe('#/');
+    expect(titleFor('about')).toBe('About · Foretwin: Live Data Twin');
   });
 
   it('round-trips through hrefFor', () => {

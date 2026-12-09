@@ -23,7 +23,7 @@ function Highlight({ target }: { target: string }) {
     place();
     return () => cancelAnimationFrame(raf);
   }, [target]);
-  return <div ref={ref} aria-hidden className="pointer-events-none fixed z-[55] rounded-[18px] border-2 border-primary/80 shadow-[0_0_0_6px_rgb(var(--primary)/0.12)] transition-opacity duration-300" />;
+  return <div ref={ref} aria-hidden className="pointer-events-none fixed z-[55] rounded-[18px] border-2 border-primary/80 shadow-[0_0_0_6px_rgb(var(--primary)/0.12)] transition-opacity duration-300 motion-reduce:transition-none" />;
 }
 
 function Cursor() {
@@ -31,7 +31,7 @@ function Cursor() {
   if (!c.visible) return null;
   return (
     <div aria-hidden className="pointer-events-none fixed z-[60] transition-[left,top] duration-700 ease-out motion-reduce:transition-none" style={{ left: c.x, top: c.y }}>
-      <span key={c.clicks} className="absolute -left-4 -top-4 h-8 w-8 animate-ping rounded-pill bg-primary/30 [animation-iteration-count:1]" />
+      <span key={c.clicks} className="absolute -left-4 -top-4 h-8 w-8 animate-ping rounded-pill bg-primary/30 [animation-iteration-count:1] motion-reduce:hidden" />
       <MousePointer2 className="h-6 w-6 -translate-x-1 -translate-y-1 fill-panel text-ink drop-shadow" strokeWidth={2} />
     </div>
   );

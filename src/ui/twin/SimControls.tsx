@@ -1,12 +1,12 @@
 /** Play / pause, speed, reset, the sim clock and the data-link switch. */
-import { Pause, Play, RotateCcw } from 'lucide-react';
+import { Download, Pause, Play, RotateCcw } from 'lucide-react';
 import { SIM } from '../../sim/config';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { Toggle } from '../components/Toggle';
 import { cx } from '../cx';
 import { simClock } from '../live/labels';
-import { useLiveSim } from '../liveSim';
+import { telemetryExport, useLiveSim } from '../liveSim';
 import { ScenarioBar } from './ScenarioBar';
 import { StaleBadge } from './StaleBadge';
 
@@ -58,7 +58,26 @@ export function SimControls() {
         <StaleBadge />
         {linkUp && <span className="text-xs text-muted">1 sample = 1 sim-minute</span>}
       </div>
+      <div role="group" aria-label="Export telemetry" className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+        <span className="text-xs text-muted">Export received telemetry (simulated, last 24 sim-hours)</span>
+        <div className="ml-auto flex gap-2">
+          {(['csv', 'json'] as const).map((f) => (
+            <Button key={f} size="sm" variant="ghost" icon={<Download aria-hidden className="h-4 w-4" />} onClick={() => download(telemetryExport(f))} aria-label={`Download telemetry as ${f.toUpperCase()}`}>
+              {f.toUpperCase()}
+            </Button>
+          ))}
+        </div>
+      </div>
       <ScenarioBar />
     </Card>
   );
+}
+
+function download({ name, text, mime }: { name: string; text: string; mime: string }) {
+  const url = URL.createObjectURL(new Blob([text], { type: mime }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
 }

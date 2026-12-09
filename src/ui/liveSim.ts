@@ -18,6 +18,7 @@ import { MACHINE_IDS, type FaultType, type MachineId, type Sample } from '../sim
 import { fetchModels, type MlModels } from '../ml/models';
 import type { AlertChange } from '../ml/monitor';
 import { diffEvents, type LogEvent, type NewEvent } from './live/events';
+import { telemetryCsv, telemetryFileName, telemetryJson, telemetryRows } from './live/telemetry';
 import { MlBridge, alertEvent, alertToast, type AlertToast, type LiveMl } from './live/mlBridge';
 import { clearHistory, createHistory, pushGap, pushStep } from './live/history';
 import { faultLabel, machineName, mmss } from './live/labels';
@@ -29,6 +30,8 @@ import {
 
 const PUBLISH_MS = 100;
 const MAX_EVENTS = 200;
+/** Telemetry export keeps the last day of samples (1 sample = 1 sim-minute). */
+const MAX_TELEMETRY = 1440;
 
 export interface LiveSnapshot {
   step: FactoryStep;
@@ -75,6 +78,8 @@ const live = {
   core: createCore('healthy'),
   /** Last step the UI has received over the data link. */
   received: null as FactoryStep | null,
+  /** Steps received over the data link, newest last, for the telemetry export. */
+  telemetry: [] as FactoryStep[],
   cartons: 0,
   events: [] as LogEvent[],
   nextId: 1,
@@ -125,11 +130,27 @@ function onStep(step: FactoryStep) {
     log(diffEvents(live.received, step));
     pushStep(live.history, step);
     live.received = step;
+    keepTelemetry(step);
     onAlerts(live.bridge.observe(step, live.core.scenario), true);
   } else {
     pushGap(live.history);
   }
   live.dirty = true;
+}
+
+function keepTelemetry(step: FactoryStep) {
+  live.telemetry.push(step);
+  if (live.telemetry.length > MAX_TELEMETRY) live.telemetry.splice(0, live.telemetry.length - MAX_TELEMETRY);
+}
+
+/** Received telemetry as CSV or JSON, every row marked simulated. */
+export function telemetryExport(format: 'csv' | 'json'): { name: string; text: string; mime: string } {
+  const steps = live.telemetry;
+  const rows = telemetryRows(steps, live.core.name, live.core.seed);
+  const t0 = steps[0]?.plant.t ?? 0;
+  const t1 = steps[steps.length - 1]?.plant.t ?? 0;
+  const text = format === 'csv' ? telemetryCsv(rows) : telemetryJson(rows, live.core.name, live.core.seed);
+  return { name: telemetryFileName(live.core.name, t0, t1, format), text, mime: format === 'csv' ? 'text/csv' : 'application/json' };
 }
 
 function publish(now = performance.now()) {
@@ -151,6 +172,7 @@ function publish(now = performance.now()) {
 function load(core: LiveCore) {
   live.core = core;
   live.received = core.last;
+  live.telemetry = core.warm.slice(-MAX_TELEMETRY);
   live.cartons = 0;
   live.events = [];
   clearHistory(live.history);
