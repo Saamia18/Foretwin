@@ -1,7 +1,9 @@
 /** Training-mode levels: the full list (for the trail map) and the levels with content. */
 import type { LevelDef } from '../steps';
 import { LEVEL_1 } from './level1';
+import { LEVEL_2 } from './level2';
 import { LEVEL_3 } from './level3';
+import { LEVEL_4 } from './level4';
 
 export const LEVELS = [
   { n: 1, title: 'Meet the Twin' },
@@ -12,4 +14,4 @@ export const LEVELS = [
   { n: 6, title: 'Trace the Cascade' },
 ] as const;
 
-export const LEVEL_DEFS: Record<number, LevelDef> = { 1: LEVEL_1, 3: LEVEL_3 };
+export const LEVEL_DEFS: Record<number, LevelDef> = { 1: LEVEL_1, 2: LEVEL_2, 3: LEVEL_3, 4: LEVEL_4 };

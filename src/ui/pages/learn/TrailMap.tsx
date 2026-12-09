@@ -16,6 +16,11 @@ const STYLE: Record<NodeStatus, { icon: LucideIcon; fill: string; stroke: string
 const POS: readonly [number, number][] = [[60, 160], [150, 70], [250, 150], [350, 60], [450, 150], [550, 70], [645, 140]];
 const PATH = 'M60 160 C100 160 110 70 150 70 S210 150 250 150 S310 60 350 60 S410 150 450 150 S510 70 550 70 S610 140 645 140';
 
+function soonText(ns: number[]): string {
+  if (!ns.length) return '';
+  return ns.length === 1 ? `Level ${ns[0]} is coming soon.` : `Levels ${ns.slice(0, -1).join(', ')} and ${ns[ns.length - 1]} are coming soon.`;
+}
+
 export function TrailMap() {
   const completed = useProgress((s) => s.progress.levels);
   const start = useShift((s) => s.start);
@@ -24,7 +29,7 @@ export function TrailMap() {
   return (
     <Card eyebrow="Levels" title="The trail">
       <p className="mb-3 text-sm text-muted">
-        <span className="num text-ink">{built}</span> of {BUILT_LEVELS.length} available levels completed. Levels 2, 4, 5 and 6 are coming soon.
+        <span className="num text-ink">{built}</span> of {BUILT_LEVELS.length} available levels completed. {soonText(nodes.filter((x) => x.status === 'soon').map((x) => x.n))}
       </p>
       {/* Wide screens: the winding trail. */}
       <svg viewBox="0 0 700 220" className="hidden w-full sm:block" role="list" aria-label="Training levels">

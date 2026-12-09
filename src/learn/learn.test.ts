@@ -79,13 +79,15 @@ describe('follow the product', () => {
 });
 
 describe('trail map', () => {
-  it('opens Level 1, locks Level 3 until Level 1 is done, and shows the rest as coming soon', () => {
-    const fresh = trailNodes([]);
-    expect(fresh.map((n) => n.status)).toEqual(['available', 'soon', 'locked', 'soon', 'soon', 'soon']);
-    expect(isOpen(3, [])).toBe(false);
-    expect(trailNodes([1]).map((n) => n.status)).toEqual(['done', 'soon', 'available', 'soon', 'soon', 'soon']);
-    expect(isOpen(3, [1])).toBe(true);
-    expect(isOpen(2, [1, 3])).toBe(false);
+  it('opens the levels in order 1, 2, 3, 4 and shows 5 and 6 as coming soon', () => {
+    expect(trailNodes([]).map((n) => n.status)).toEqual(['available', 'locked', 'locked', 'locked', 'soon', 'soon']);
+    expect(trailNodes([1]).map((n) => n.status)).toEqual(['done', 'available', 'locked', 'locked', 'soon', 'soon']);
+    expect(trailNodes([1, 2, 3]).map((n) => n.status)).toEqual(['done', 'done', 'done', 'available', 'soon', 'soon']);
+    expect(isOpen(3, [1])).toBe(false);
+    expect(isOpen(3, [1, 2])).toBe(true);
+    expect(isOpen(5, [1, 2, 3, 4])).toBe(false);
+    // A level already completed stays done even if an earlier one is not.
+    expect(trailNodes([1, 3]).find((n) => n.n === 3)!.status).toBe('done');
   });
 });
 

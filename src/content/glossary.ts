@@ -14,6 +14,13 @@ export const GLOSSARY: Record<string, string> = {
   threshold: 'The score above which a window counts as anomalous: the 99th percentile of scores on healthy validation windows.',
   precision: 'Of the windows you flagged, the share that really were anomalous.',
   recall: 'Of the windows that really were anomalous, the share you flagged.',
+  gap: 'A run of missing readings, for example when a sensor drops out.',
+  spike: 'A single reading far from its neighbours, for example from a knock on the sensor.',
+  'moving average': 'Each reading replaced by the average of itself and its neighbours. It reduces noise but blurs sharp changes.',
+  normalise: 'Divide by a reference, here the machine\'s nominal value, so different machines share one scale.',
+  'gradual fault': 'A fault that builds over time, such as wear or a leak, so its trend can give warning.',
+  'sudden fault': 'A fault that stops a machine within a few samples, such as a seized bearing or a jam. It gives no trend to predict from.',
+  risk: 'The risk model\'s probability that the machine fails within the next 120 samples.',
 };
 
 export type GlossaryTerm = keyof typeof GLOSSARY;

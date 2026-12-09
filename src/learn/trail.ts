@@ -4,9 +4,9 @@ import { LEVELS } from './levels';
 export type NodeStatus = 'done' | 'available' | 'locked' | 'soon';
 
 /** Levels with content. The rest show as "coming soon". */
-export const BUILT_LEVELS = [1, 3] as const;
+export const BUILT_LEVELS = [1, 2, 3, 4] as const;
 /** A built level opens once the previous built level is done. */
-const PREREQ: Record<number, number | null> = { 1: null, 3: 1 };
+const PREREQ: Record<number, number | null> = { 1: null, 2: 1, 3: 2, 4: 3 };
 
 export interface TrailNode { n: number; title: string; status: NodeStatus; note: string }
 

@@ -5,7 +5,7 @@ import { useProgress } from './progress';
 import { isOpen } from './trail';
 
 describe('level runs store', () => {
-  it('completing Level 1 records it in progress and opens Level 3; restart starts over', () => {
+  it('completing Level 1 records it in progress and opens Level 2; restart starts over', () => {
     const level = LEVEL_DEFS[1]!;
     const st = useLevelRuns.getState();
     level.steps.forEach((step) => {
@@ -15,7 +15,7 @@ describe('level runs store', () => {
     });
     expect(runOf(useLevelRuns.getState().runs, 1).finished).toBe(true);
     expect(useProgress.getState().progress.levels).toContain(1);
-    expect(isOpen(3, useProgress.getState().progress.levels)).toBe(true);
+    expect(isOpen(2, useProgress.getState().progress.levels)).toBe(true);
     st.restart(1);
     expect(runOf(useLevelRuns.getState().runs, 1).step).toBe(0);
     expect(useProgress.getState().progress.levels).toContain(1); // completion is kept

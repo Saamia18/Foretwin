@@ -5,20 +5,22 @@ import { doiUrl, referenceById } from '../../../content/references';
 import { runOf, useLevelRuns } from '../../../learn/levelRuns';
 import { useProgress } from '../../../learn/progress';
 import { canAdvance, currentStep, quizScore, type LevelDef, type Step } from '../../../learn/steps';
-import { isOpen } from '../../../learn/trail';
+import { BUILT_LEVELS, isOpen } from '../../../learn/trail';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { Drawer } from '../../components/Drawer';
 import { TwoPane } from '../../shell/TwoPane';
 import { Level1Visual, WIDGETS_1 } from './level1/Level1';
+import { Level2Visual, WIDGETS_2 } from './level2/Level2';
 import { Level3Visual, WIDGETS_3 } from './level3/Level3';
+import { Level4Visual, WIDGETS_4 } from './level4/Level4';
 import { QuizStep } from './QuizStep';
 import { RichText } from './RichText';
 import { Robot, type Mood } from './Robot';
 
 export interface WidgetProps { n: number }
-const WIDGETS: Record<string, ComponentType<WidgetProps>> = { ...WIDGETS_1, ...WIDGETS_3 };
-const VISUALS: Record<number, ComponentType<{ step: Step | null }>> = { 1: Level1Visual, 3: Level3Visual };
+const WIDGETS: Record<string, ComponentType<WidgetProps>> = { ...WIDGETS_1, ...WIDGETS_2, ...WIDGETS_3, ...WIDGETS_4 };
+const VISUALS: Record<number, ComponentType<{ step: Step | null }>> = { 1: Level1Visual, 2: Level2Visual, 3: Level3Visual, 4: Level4Visual };
 
 function moodFor(step: Step | null, ready: boolean, answers: Record<string, number>, stepIdx: number): Mood {
   if (!step) return 'happy';
@@ -80,7 +82,7 @@ function Recap({ level }: { level: LevelDef }) {
   const [hood, setHood] = useState(false);
   const score = quizScore(level, run);
   const ref = referenceById(level.hood.reference);
-  const nextOpen = [3].find((n) => n > level.n && isOpen(n, completed));
+  const nextOpen = BUILT_LEVELS.find((n) => n > level.n && isOpen(n, completed));
   return (
     <Card padded={false} className="p-4">
       <div className="flex gap-3">
