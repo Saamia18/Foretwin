@@ -10,7 +10,7 @@ export function RootCauseCard() {
   const ml = useLiveSim((s) => s.ml);
   const rc = ml.rc;
   return (
-    <Card title="Likely root cause" eyebrow="From run states, alerts and the plant graph">
+    <Card data-demo="card-rootcause" title="Likely root cause" eyebrow="From run states, alerts and the plant graph">
       {ml.status !== 'ready' ? (
         <p className="text-sm text-muted">{ml.status === 'loading' ? 'Loading the models…' : 'Model not trained yet. Run npm run ml.'}</p>
       ) : !rc?.incident ? (
@@ -27,7 +27,7 @@ export function RootCauseCard() {
               </p>
               <p className="text-xs text-muted">{rc.ranked[0]!.reasons.join(' · ')}</p>
             </div>
-            <Button size="sm" variant="ghost" icon={<Crosshair aria-hidden className="h-4 w-4" />} onClick={() => useSceneStore.getState().select(rc.root!, { fly: true })}>
+            <Button data-demo="rc-show" size="sm" variant="ghost" icon={<Crosshair aria-hidden className="h-4 w-4" />} onClick={() => useSceneStore.getState().select(rc.root!, { fly: true })}>
               Show
             </Button>
           </div>

@@ -17,7 +17,7 @@ const TAG: Record<EventLevel, { word: string; cls: string }> = {
 export function EventLog() {
   const events = useLiveSim((s) => s.events);
   return (
-    <Card title="Event log" eyebrow="Sim time" action={<ScrollText aria-hidden className="h-5 w-5 text-muted" />}>
+    <Card data-demo="card-events" title="Event log" eyebrow="Sim time" action={<ScrollText aria-hidden className="h-5 w-5 text-muted" />}>
       <ol
         aria-label="Event log, newest first"
         tabIndex={0}

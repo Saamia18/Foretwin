@@ -4,6 +4,7 @@ import type { Route } from '../../router';
 import { Button } from '../components/Button';
 import { Tooltip } from '../components/Tooltip';
 import { useShell } from '../shellStore';
+import { startDemo, stopDemo } from '../../demo/browserRunner';
 import { Wordmark } from './Logo';
 import { NavPills } from './NavPills';
 import { SimulatedPill } from './SimulatedPill';
@@ -17,7 +18,7 @@ import { SimulatedPill } from './SimulatedPill';
  */
 export function TopBar({ route }: { route: Route }) {
   const ref = useRef<HTMLElement>(null);
-  const { soundOn, demoMode, toggleSound, toggleDemo } = useShell();
+  const { soundOn, demoMode, toggleSound } = useShell();
 
   useEffect(() => {
     const el = ref.current;
@@ -43,17 +44,17 @@ export function TopBar({ route }: { route: Route }) {
           <SimulatedPill />
         </div>
         <div className="order-2 ml-auto flex items-center gap-2 sm:order-3 sm:ml-0 xl:order-4">
-          <Tooltip content={demoMode ? 'Stop the guided demo' : 'Guided auto-play demo (wired up in a later step)'} side="bottom">
+          <Tooltip content={demoMode ? 'Stop the guided demo' : 'Hands-free 60-second tour of the live twin'} side="bottom">
             <Button
               variant={demoMode ? 'primary' : 'secondary'}
               size="sm"
               aria-pressed={demoMode}
-              onClick={toggleDemo}
+              onClick={() => (demoMode ? stopDemo() : startDemo())}
               icon={demoMode ? <Pause aria-hidden className="h-4 w-4" /> : <Play aria-hidden className="h-4 w-4" />}
               className="max-sm:w-8 max-sm:px-0"
               aria-label="Demo mode"
             >
-              <span className="hidden sm:inline">Demo mode</span>
+              <span className="hidden sm:inline">{demoMode ? 'Stop demo' : 'Demo'}</span>
             </Button>
           </Tooltip>
           <Tooltip content={soundOn ? 'Mute sound' : 'Turn sound on'} side="bottom">

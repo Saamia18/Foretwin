@@ -15,7 +15,7 @@ import type { FactoryStep } from '../sim/factory';
 import { needsRepair } from '../sim/interventions';
 import { NAMED_SCENARIOS, type ScenarioName } from '../sim/scenario';
 import { MACHINE_IDS, type FaultType, type MachineId, type Sample } from '../sim/types';
-import { fetchModels } from '../ml/models';
+import { fetchModels, type MlModels } from '../ml/models';
 import type { AlertChange } from '../ml/monitor';
 import { diffEvents, type LogEvent, type NewEvent } from './live/events';
 import { MlBridge, alertEvent, alertToast, type AlertToast, type LiveMl } from './live/mlBridge';
@@ -158,6 +158,8 @@ function load(core: LiveCore) {
   live.toasts = [];
   const sc = NAMED_SCENARIOS[core.name];
   log({ t: core.last.plant.t, level: 'info', text: sc.fault ? `Scenario loaded: ${sc.label} on ${machineName(sc.fault.machine)}` : 'Scenario loaded: normal baseline, all machines healthy' });
+  // A scenario that opens at its key moment (a sudden stop) logs what changed on that sample.
+  if (core.warm.length >= 2) log(diffEvents(core.warm[core.warm.length - 2]!, core.last));
   // The monitor sees the whole run so far, so alerts raised before the view opened are in the log.
   onAlerts(live.bridge.load(core.warm, core.scenario), false);
   sortEvents();
@@ -251,6 +253,20 @@ function publishDebug(scene: LiveScene, name: string) {
   };
 }
 
+/**
+ * One loop iteration: advance the simulator by real elapsed ms and publish if due. `now` is the
+ * caller's clock (performance.now() in the browser, a simulated clock in headless tests).
+ * Returns true when it published.
+ */
+export function tickLive(elapsedMs: number, now: number): boolean {
+  live.core = tickCore(live.core, elapsedMs, onStep);
+  if (live.dirty && now - live.lastPublish >= PUBLISH_MS) {
+    publish(now);
+    return true;
+  }
+  return false;
+}
+
 /** Starts the fixed-step rAF loop; returns a stop function. One loop at a time (see useSimLoop). */
 export function runLiveLoop(opts: { debug?: boolean } = {}): () => void {
   let raf = 0;
@@ -258,11 +274,7 @@ export function runLiveLoop(opts: { debug?: boolean } = {}): () => void {
   const frame = (now: number) => {
     const elapsed = now - last;
     last = now;
-    live.core = tickCore(live.core, document.hidden ? 0 : elapsed, onStep);
-    if (live.dirty && now - live.lastPublish >= PUBLISH_MS) {
-      publish(now);
-      if (opts.debug) publishDebug(useLiveSim.getState().scene, live.core.name);
-    }
+    if (tickLive(document.hidden ? 0 : elapsed, now) && opts.debug) publishDebug(useLiveSim.getState().scene, live.core.name);
     raf = requestAnimationFrame(frame);
   };
   if (opts.debug) publishDebug(useLiveSim.getState().scene, live.core.name);
@@ -276,11 +288,14 @@ let modelsRequested = false;
 export function ensureModels(): void {
   if (modelsRequested) return;
   modelsRequested = true;
-  void fetchModels(import.meta.env.BASE_URL).then((models) => {
-    onAlerts(live.bridge.attach(models, live.core.scenario), false);
-    sortEvents();
-    publish();
-  });
+  void fetchModels(import.meta.env.BASE_URL).then(attachModels);
+}
+
+/** Hands the models (or null when missing) to the monitor and replays the run so far. */
+export function attachModels(models: MlModels | null): void {
+  onAlerts(live.bridge.attach(models, live.core.scenario), false);
+  sortEvents();
+  publish();
 }
 
 /** Current sim time even between publishes (for the stale timer and the action card). */

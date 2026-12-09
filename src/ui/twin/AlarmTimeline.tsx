@@ -88,7 +88,7 @@ export function AlarmTimeline() {
   const ml = useLiveSim((s) => s.ml);
   const tl = ml.timeline;
   return (
-    <Card title="Plain alarm vs Foretwin" eyebrow={tl ? `This run · ${tl.machine} ${MACHINES[tl.machine].name} · ${faultLabel(tl.fault).toLowerCase()} (${tl.mode})` : 'This run'}>
+    <Card data-demo="card-timeline" title="Plain alarm vs Foretwin" eyebrow={tl ? `This run · ${tl.machine} ${MACHINES[tl.machine].name} · ${faultLabel(tl.fault).toLowerCase()} (${tl.mode})` : 'This run'}>
       {ml.status !== 'ready' ? (
         <p className="text-sm text-muted">{ml.status === 'loading' ? 'Loading the models…' : 'Model not trained yet. Run npm run ml.'}</p>
       ) : !tl ? (

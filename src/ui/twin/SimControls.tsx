@@ -32,6 +32,7 @@ export function SimControls() {
           {SIM.speeds.map((v) => (
             <button
               key={v}
+              data-demo={`speed-${v}`}
               type="button"
               aria-pressed={speed === v}
               onClick={() => sim.setSpeed(v)}

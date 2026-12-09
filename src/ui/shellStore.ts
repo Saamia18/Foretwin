@@ -15,7 +15,6 @@ interface ShellState {
   soundOn: boolean;
   demoMode: boolean;
   toggleSound: () => void;
-  toggleDemo: () => void;
 }
 
 export const useShell = create<ShellState>((set, get) => ({
@@ -30,5 +29,4 @@ export const useShell = create<ShellState>((set, get) => ({
     }
     set({ soundOn: next });
   },
-  toggleDemo: () => set({ demoMode: !get().demoMode }),
 }));

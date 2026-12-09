@@ -21,6 +21,7 @@ export function ScenarioBar() {
         {(Object.keys(NAMED_SCENARIOS) as ScenarioName[]).map((n) => (
           <button
             key={n}
+            data-demo={`scenario-${n}`}
             type="button"
             aria-pressed={name === n}
             title={NAMED_SCENARIOS[n].label}
