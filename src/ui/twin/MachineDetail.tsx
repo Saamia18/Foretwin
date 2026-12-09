@@ -12,6 +12,8 @@ import { MachineActions } from './MachineActions';
 import { RingChart } from './RingChart';
 import { RunStatePill } from './RunStatePill';
 import { StaleNote } from './StaleNote';
+import { AlertPanel } from './AlertPanel';
+import { Toggle } from '../components/Toggle';
 import { VibGauge } from './VibGauge';
 
 const CH: Record<Channel, { label: string; unit: string; color: TraceColor; digits: number; low?: boolean }> = {
@@ -34,6 +36,8 @@ export function MachineDetail() {
   const spec = CHANNEL_SPECS[id];
   const own = s.faultType && s.faultType !== 'induced' ? s.faultType : '';
   const why = s.runState === 'running' ? '' : reason(s, snap.byMachine);
+  const showTruth = useLiveSim((st) => st.showTruth);
+  const setShowTruth = useLiveSim((st) => st.setShowTruth);
 
   return (
     <Card
@@ -44,9 +48,18 @@ export function MachineDetail() {
     >
       <div className="-mt-1 mb-3 flex flex-wrap items-center gap-2 text-sm">
         <RunStatePill state={s.runState} />
-        {why && <span className="text-muted">{why}</span>}
-        {own && <span className="text-muted">Simulated fault: <span className="text-ink">{faultLabel(own)}</span></span>}
         <StaleNote />
+      </div>
+      <AlertPanel id={id} />
+      <div className="mt-3 rounded-[10px] border border-dashed border-line px-3 py-2">
+        <Toggle label="Show simulator ground truth" checked={showTruth} onChange={setShowTruth} className="gap-3" />
+        {showTruth && (
+          <p className="mt-2 text-xs text-muted">
+            {own ? <>Simulated fault: <span className="text-ink">{faultLabel(own)}</span>. </> : 'No simulated fault on this machine. '}
+            {why && <>Why it is {s.runState}: <span className="text-ink">{why}</span>.</>}
+            <span className="block">The models never see this.</span>
+          </p>
+        )}
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] items-center gap-3">
         <VibGauge value={s.vib} spec={spec.vib} stale={stale} />

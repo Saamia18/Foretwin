@@ -15,7 +15,10 @@ import type { FactoryStep } from '../sim/factory';
 import { needsRepair } from '../sim/interventions';
 import { NAMED_SCENARIOS, type ScenarioName } from '../sim/scenario';
 import { MACHINE_IDS, type FaultType, type MachineId, type Sample } from '../sim/types';
+import { fetchModels } from '../ml/models';
+import type { AlertChange } from '../ml/monitor';
 import { diffEvents, type LogEvent, type NewEvent } from './live/events';
+import { MlBridge, alertEvent, alertToast, type AlertToast, type LiveMl } from './live/mlBridge';
 import { clearHistory, createHistory, pushGap, pushStep } from './live/history';
 import { faultLabel, machineName, mmss } from './live/labels';
 import { cartonsIn } from './live/summary';
@@ -48,6 +51,13 @@ interface LiveState {
   linkUp: boolean;
   /** performance.now() when the link was cut; null while it is up. */
   staleSince: number | null;
+  /** Monitor output: scores, alerts, root cause and the alarm timeline. */
+  ml: LiveMl;
+  toasts: readonly AlertToast[];
+  /** Show the simulator's ground truth (fault type, cause) in the detail card. Off by default. */
+  showTruth: boolean;
+  dismissToast: (id: number) => void;
+  setShowTruth: (on: boolean) => void;
   start: (name: ScenarioName) => void;
   pause: () => void;
   resume: () => void;
@@ -71,7 +81,26 @@ const live = {
   history: createHistory(),
   dirty: false,
   lastPublish: 0,
+  bridge: new MlBridge(),
+  toasts: [] as AlertToast[],
+  nextToast: 1,
 };
+
+const MAX_TOASTS = 3;
+
+/** Alert changes become event-log lines, and (live only) calm toasts for Warning and Critical. */
+function onAlerts(changes: readonly AlertChange[], live_: boolean) {
+  for (const c of changes) {
+    const why = live.bridge.explanationOf(c.machine);
+    log(alertEvent(c, why));
+    const toast = live_ ? alertToast(c, why, live.nextToast++) : null;
+    if (toast) live.toasts = [...live.toasts, toast].slice(-MAX_TOASTS);
+  }
+}
+
+function sortEvents() {
+  live.events.sort((a, b) => a.t - b.t || a.id - b.id);
+}
 
 /** Ring buffers the canvas charts draw from. */
 export const liveHistory = live.history;
@@ -96,6 +125,7 @@ function onStep(step: FactoryStep) {
     log(diffEvents(live.received, step));
     pushStep(live.history, step);
     live.received = step;
+    onAlerts(live.bridge.observe(step, live.core.scenario), true);
   } else {
     pushGap(live.history);
   }
@@ -107,11 +137,14 @@ function publish(now = performance.now()) {
   live.dirty = false;
   const s = useLiveSim.getState();
   const received = live.received ?? live.core.last;
-  const patch: Partial<LiveState> = { events: live.events.slice(), version: s.version + 1 };
+  const patch: Partial<LiveState> = { events: live.events.slice(), version: s.version + 1, toasts: live.toasts };
   // While the link is down, the operator still sees which machines can be repaired (that is local),
   // but readings and run states stay frozen at the last received sample.
   patch.snap = s.linkUp ? snapshotOf(received) : { ...s.snap, repairable: snapshotOf(s.snap.step).repairable };
-  if (s.linkUp && received !== s.snap.step) patch.scene = toSceneData(received);
+  if (s.linkUp && (received !== s.snap.step || s.ml.status !== live.bridge.status)) {
+    patch.scene = toSceneData(received, live.bridge.levels());
+    patch.ml = live.bridge.snapshot(live.core.scenario, received.plant.t);
+  }
   useLiveSim.setState(patch);
 }
 
@@ -122,10 +155,15 @@ function load(core: LiveCore) {
   live.events = [];
   clearHistory(live.history);
   for (const step of core.warm) pushStep(live.history, step);
+  live.toasts = [];
   const sc = NAMED_SCENARIOS[core.name];
   log({ t: core.last.plant.t, level: 'info', text: sc.fault ? `Scenario loaded: ${sc.label} on ${machineName(sc.fault.machine)}` : 'Scenario loaded: normal baseline, all machines healthy' });
+  // The monitor sees the whole run so far, so alerts raised before the view opened are in the log.
+  onAlerts(live.bridge.load(core.warm, core.scenario), false);
+  sortEvents();
+  useLiveSim.setState({ snap: snapshotOf(core.last), name: core.name });
   publish();
-  useLiveSim.setState({ scene: toSceneData(core.last), name: core.name });
+  useLiveSim.setState({ scene: toSceneData(core.last, live.bridge.levels()), ml: live.bridge.snapshot(core.scenario, core.last.plant.t) });
 }
 
 const initialStep = live.core.last;
@@ -140,6 +178,14 @@ export const useLiveSim = create<LiveState>((set, get) => ({
   version: 0,
   linkUp: true,
   staleSince: null,
+  ml: { status: 'loading', machines: null, rc: null, timeline: null },
+  toasts: [],
+  showTruth: false,
+  dismissToast: (id) => {
+    live.toasts = live.toasts.filter((t) => t.id !== id);
+    set({ toasts: live.toasts });
+  },
+  setShowTruth: (showTruth) => set({ showTruth }),
   start: (name) => get().reset(name),
   pause: () => {
     live.core = pauseCore(live.core, true);
@@ -181,6 +227,7 @@ export const useLiveSim = create<LiveState>((set, get) => ({
   },
   injectFault: (id, type, severity) => {
     live.core = injectCore(live.core, id, type, severity);
+    live.bridge.faultInjected(id);
     log({ t: live.core.state.t, level: 'crit', text: `Fault injected on ${machineName(id)}: ${faultLabel(type).toLowerCase()}`, machine: id });
     publish();
   },
@@ -221,6 +268,19 @@ export function runLiveLoop(opts: { debug?: boolean } = {}): () => void {
   if (opts.debug) publishDebug(useLiveSim.getState().scene, live.core.name);
   raf = requestAnimationFrame(frame);
   return () => cancelAnimationFrame(raf);
+}
+
+let modelsRequested = false;
+
+/** Fetches the exported models once and replays the run so far through the monitor. */
+export function ensureModels(): void {
+  if (modelsRequested) return;
+  modelsRequested = true;
+  void fetchModels(import.meta.env.BASE_URL).then((models) => {
+    onAlerts(live.bridge.attach(models, live.core.scenario), false);
+    sortEvents();
+    publish();
+  });
 }
 
 /** Current sim time even between publishes (for the stale timer and the action card). */

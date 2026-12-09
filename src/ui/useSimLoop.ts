@@ -5,11 +5,12 @@
  */
 import { useCallback, useEffect } from 'react';
 import { isScenarioName } from './liveCore';
-import { runLiveLoop, useLiveSim } from './liveSim';
+import { ensureModels, runLiveLoop, useLiveSim } from './liveSim';
 
 export function useSimLoop(mode: string | null, enabled = true): { onReady: () => void } {
   useEffect(() => {
     if (!enabled) return;
+    ensureModels();
     // Without a demo, the plant carries on where it was (leaving the page and coming back keeps it).
     if (isScenarioName(mode)) {
       useLiveSim.getState().start(mode);

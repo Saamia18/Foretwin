@@ -55,8 +55,18 @@ write_json(MODELS / "risk.json", {
     "trees": risk_trees,
 })
 
+# Healthy baseline per machine (healthy windows where the machine ran the whole window), for the
+# plain-words explanations in the browser (src/ml/explain.ts): deviation = (x - mean) / std.
+train_df, _ = load_features("train")
+healthy = train_df[(train_df["state"] == "healthy") & (train_df["run_state"] == "running") & (train_df["running_frac"] >= 1) & (train_df["mode"] != "episodic")]
+baseline = {}
+for m, g in healthy.groupby("machine"):
+    baseline[m] = {"mean": g[features].mean().round(6).tolist(), "std": g[features].std(ddof=0).clip(lower=1e-6).round(6).tolist(), "n": int(len(g))}
+
 write_json(MODELS / "features.json", {
     "names": features, "window": 60, "stride": 5,
+    "healthy_baseline": baseline,
+    "healthy_baseline_rule": "training windows with state healthy, run_state running, running for the whole window, no episodic fault; per machine mean and population std of each feature",
     "normalisation": "Each channel is divided by the machine type's nominal value (CHANNEL_SPECS) before the statistics.",
     "slope_units": "per sim-hour of the normalised signal",
     "source": "src/ml/features.ts",

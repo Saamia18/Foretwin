@@ -1620,5 +1620,301 @@
    "windows": 95310,
    "positives": 1608
   }
+ },
+ "rootcause": {
+  "label": "on simulated held-out runs",
+  "units": "sim-minutes (1 sample = 1 sim-minute)",
+  "rule": "Replay through the live monitor and rankRootCause (observed readings and run states only). Diagnosed = first sample at or after the event with an incident affecting two or more machines. Top-1 = the top-ranked machine at that sample is the true root cause.",
+  "n_runs": 12,
+  "top1_accuracy": 1,
+  "top1_accuracy_after_30": 1,
+  "n_runs_after_30": 11,
+  "detection_delay": {
+   "median": 5,
+   "p10": 0.40000000000000036,
+   "p90": 11.400000000000002,
+   "values": [
+    4,
+    6,
+    5,
+    4,
+    5,
+    29,
+    6,
+    5,
+    0,
+    12,
+    0,
+    4
+   ]
+  },
+  "by_kind": {
+   "sudden": {
+    "n": 6,
+    "top1_accuracy": 1,
+    "detection_delay_median": 4.5
+   },
+   "stop": {
+    "n": 6,
+    "top1_accuracy": 1,
+    "detection_delay_median": 5.5
+   }
+  },
+  "runs": [
+   {
+    "run_id": "test-1003",
+    "kind": "sudden",
+    "machine": "M5",
+    "fault_type": "capper_jam",
+    "event_t": 80,
+    "diagnosed_t": 84,
+    "delay": 4,
+    "top1": true,
+    "top1_after_30": true,
+    "ranked_after_30": [
+     "M5:10.0",
+     "M6:0.3",
+     "M4:0.3"
+    ],
+    "ranked": [
+     "M5",
+     "M6"
+    ],
+    "chain": "Capper stopped, then labeller starved."
+   },
+   {
+    "run_id": "test-1006",
+    "kind": "sudden",
+    "machine": "M7",
+    "fault_type": "packer_jam",
+    "event_t": 204,
+    "diagnosed_t": 210,
+    "delay": 6,
+    "top1": true,
+    "top1_after_30": true,
+    "ranked_after_30": [
+     "M7:9.0",
+     "M6:0.3",
+     "M5:0.3"
+    ],
+    "ranked": [
+     "M7",
+     "M6"
+    ],
+    "chain": "Packer stopped, while the labeller blocked."
+   },
+   {
+    "run_id": "test-1007",
+    "kind": "sudden",
+    "machine": "M4",
+    "fault_type": "bearing_seizure",
+    "event_t": 143,
+    "diagnosed_t": 148,
+    "delay": 5,
+    "top1": true,
+    "top1_after_30": true,
+    "ranked_after_30": [
+     "M4:9.0",
+     "M5:0.3",
+     "M2:0.3"
+    ],
+    "ranked": [
+     "M4",
+     "M5"
+    ],
+    "chain": "Filler stopped, then capper starved."
+   },
+   {
+    "run_id": "test-1011",
+    "kind": "stop",
+    "machine": "M5",
+    "fault_type": "operator_stop",
+    "event_t": 185,
+    "diagnosed_t": 189,
+    "delay": 4,
+    "top1": true,
+    "top1_after_30": true,
+    "ranked_after_30": [
+     "M5:8.5",
+     "M4:0.3",
+     "M6:0.3"
+    ],
+    "ranked": [
+     "M5",
+     "M4",
+     "M6"
+    ],
+    "chain": "Capper stopped, then labeller starved, while the filler blocked."
+   },
+   {
+    "run_id": "test-1012",
+    "kind": "sudden",
+    "machine": "M4",
+    "fault_type": "bearing_seizure",
+    "event_t": 85,
+    "diagnosed_t": 90,
+    "delay": 5,
+    "top1": true,
+    "top1_after_30": true,
+    "ranked_after_30": [
+     "M4:10.0",
+     "M5:0.3",
+     "M2:0.3"
+    ],
+    "ranked": [
+     "M4",
+     "M5"
+    ],
+    "chain": "Filler stopped, then capper starved."
+   },
+   {
+    "run_id": "test-1016",
+    "kind": "stop",
+    "machine": "M1",
+    "fault_type": "operator_stop",
+    "event_t": 62,
+    "diagnosed_t": 91,
+    "delay": 29,
+    "top1": true,
+    "top1_after_30": true,
+    "ranked_after_30": [
+     "M1:4.5",
+     "M2:0.3"
+    ],
+    "ranked": [
+     "M1",
+     "M2"
+    ],
+    "chain": "Mixer stopped, then pump starved."
+   },
+   {
+    "run_id": "test-1018",
+    "kind": "stop",
+    "machine": "M6",
+    "fault_type": "operator_stop",
+    "event_t": 275,
+    "diagnosed_t": 281,
+    "delay": 6,
+    "top1": true,
+    "top1_after_30": true,
+    "ranked_after_30": [
+     "M6:7.5",
+     "M2:2.2",
+     "M5:0.3"
+    ],
+    "ranked": [
+     "M6",
+     "M5"
+    ],
+    "chain": "Labeller stopped, while the capper blocked."
+   },
+   {
+    "run_id": "test-1026",
+    "kind": "stop",
+    "machine": "M4",
+    "fault_type": "operator_stop",
+    "event_t": 173,
+    "diagnosed_t": 178,
+    "delay": 5,
+    "top1": true,
+    "top1_after_30": true,
+    "ranked_after_30": [
+     "M4:8.5",
+     "M5:0.3",
+     "M2:0.3"
+    ],
+    "ranked": [
+     "M4",
+     "M5"
+    ],
+    "chain": "Filler stopped, then capper starved."
+   },
+   {
+    "run_id": "test-1027",
+    "kind": "sudden",
+    "machine": "M8",
+    "fault_type": "belt_snap",
+    "event_t": 167,
+    "diagnosed_t": 167,
+    "delay": 0,
+    "top1": true,
+    "top1_after_30": true,
+    "ranked_after_30": [
+     "M8:8.0",
+     "M4:0.3",
+     "M2:0.3"
+    ],
+    "ranked": [
+     "M8",
+     "M5",
+     "M6"
+    ],
+    "chain": "Conveyor stopped, then capper, labeller and packer starved."
+   },
+   {
+    "run_id": "test-1047",
+    "kind": "stop",
+    "machine": "M3",
+    "fault_type": "operator_stop",
+    "event_t": 232,
+    "diagnosed_t": 244,
+    "delay": 12,
+    "top1": true,
+    "top1_after_30": true,
+    "ranked_after_30": [
+     "M3:4.5",
+     "M4:0.5",
+     "M5:0.3"
+    ],
+    "ranked": [
+     "M3",
+     "M4"
+    ],
+    "chain": "Chiller stopped, then filler stopped."
+   },
+   {
+    "run_id": "test-1048",
+    "kind": "stop",
+    "machine": "M2",
+    "fault_type": "operator_stop",
+    "event_t": 195,
+    "diagnosed_t": 195,
+    "delay": 0,
+    "top1": true,
+    "top1_after_30": null,
+    "ranked_after_30": [
+     "M5:2.2",
+     "M7:2.2",
+     "M3:1.2"
+    ],
+    "ranked": [
+     "M2",
+     "M5",
+     "M7"
+    ],
+    "chain": "Pump stopped, while the capper and packer are also alerting."
+   },
+   {
+    "run_id": "test-1055",
+    "kind": "sudden",
+    "machine": "M5",
+    "fault_type": "capper_jam",
+    "event_t": 197,
+    "diagnosed_t": 201,
+    "delay": 4,
+    "top1": true,
+    "top1_after_30": true,
+    "ranked_after_30": [
+     "M5:9.0",
+     "M6:0.3",
+     "M4:0.3"
+    ],
+    "ranked": [
+     "M5",
+     "M6"
+    ],
+    "chain": "Capper stopped, then labeller starved."
+   }
+  ]
  }
 }

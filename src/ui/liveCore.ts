@@ -32,11 +32,9 @@ export interface LiveCore {
   state: FactoryState;
   last: FactoryStep;
   clock: ClockState;
-  /** The last warm-up samples (up to WARM_KEEP, ending with `last`), so charts open with history. */
+  /** Every warm-up sample from t = 0, ending with `last`: the charts and the monitor start with history. */
   warm: FactoryStep[];
 }
-
-const WARM_KEEP = 60;
 
 export function isScenarioName(s: string | null | undefined): s is ScenarioName {
   return !!s && s in NAMED_SCENARIOS;
@@ -65,7 +63,7 @@ export function createCore(name: ScenarioName = 'healthy', seed = LIVE_SEED, spe
     state = last.state;
     warm.push(last);
   }
-  return { name, seed, scenario, state, last, clock: createClock(speed), warm: warm.slice(-WARM_KEEP) };
+  return { name, seed, scenario, state, last, clock: createClock(speed), warm };
 }
 
 /**
@@ -100,19 +98,20 @@ export const speedCore = (c: LiveCore, speed: Speed): LiveCore => ({ ...c, clock
 
 const clamp01 = (v: number) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0);
 
-function statusOf(runState: string): SceneStatus {
+/** Failed = critical, tripped = stopped, otherwise the monitor's alert level (normal without models). */
+function statusOf(runState: string, alert: SceneStatus = 'normal'): SceneStatus {
   if (runState === 'failed') return 'critical';
   if (runState === 'tripped') return 'stopped';
-  return 'normal';
+  return alert;
 }
 
-export function toSceneData(step: FactoryStep): LiveScene {
+export function toSceneData(step: FactoryStep, alerts?: Partial<Record<MachineId, SceneStatus>> | null): LiveScene {
   const machines = {} as MachineVisuals;
   for (const s of step.samples) {
     const spec = CHANNEL_SPECS[s.machine];
     const own = s.faultType && s.faultType !== 'induced' ? s.faultType : '';
     machines[s.machine] = {
-      status: statusOf(s.runState),
+      status: statusOf(s.runState, alerts?.[s.machine]),
       runState: s.runState,
       throughput: clamp01(s.throughput),
       heat: clamp01((s.temp - spec.temp.nominal) / (spec.temp.limit - spec.temp.nominal)),

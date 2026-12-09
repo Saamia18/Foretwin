@@ -24,6 +24,8 @@ export interface RunInfo {
   mode: string;
   onset: string;
   failAt: string;
+  /** Free-text run detail, e.g. "stop 185-227". */
+  detail: string;
 }
 
 export interface RawRun extends RunInfo {
@@ -49,7 +51,7 @@ export function readRuns(split: string): RawRun[] {
     const c = line.split(',');
     runs.set(c[0]!, {
       runId: c[0]!, seed: Number(c[1]), kind: c[2]!, machine: c[3]!, machineType: c[4]!, faultType: c[5]!, mode: c[6]!,
-      onset: c[8]!, failAt: c[9]!,
+      onset: c[8]!, failAt: c[9]!, detail: c.slice(10).join(','),
       series: Object.fromEntries(MACHINE_IDS.map((m) => [m, []])) as unknown as Record<MachineId, RawSample[]>,
     });
   }

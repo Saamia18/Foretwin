@@ -9,6 +9,9 @@ import { MachineCard } from '../twin/MachineCard';
 import { MachineDetail } from '../twin/MachineDetail';
 import { MachineList } from '../twin/MachineList';
 import { PlantSummary } from '../twin/PlantSummary';
+import { AlarmTimeline } from '../twin/AlarmTimeline';
+import { RootCauseCard } from '../twin/RootCauseCard';
+import { Toasts } from '../twin/Toasts';
 import { SimControls } from '../twin/SimControls';
 import { StaleBadge } from '../twin/StaleBadge';
 import { useSimLoop } from '../useSimLoop';
@@ -57,10 +60,13 @@ export function TwinPage() {
         <p className="mt-1 text-sm text-muted">See trouble before it stops the line. Click any machine in the scene to stop it, break it or repair it.</p>
       </div>
       <SimControls />
+      <RootCauseCard />
+      <AlarmTimeline />
       <PlantSummary />
       <EventLog />
       <MachineList />
       <MachineDetail />
+      <Toasts />
     </TwoPane>
   );
 }

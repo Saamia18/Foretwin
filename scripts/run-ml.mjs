@@ -22,10 +22,6 @@ const steps = [
 ];
 
 for (const [name, [cmd, args]] of steps) {
-  if (name === 'root-cause evaluation' && !existsSync(args[1])) {
-    console.log(`\n== ${name}: skipped (${args[1]} not written yet)`);
-    continue;
-  }
   console.log(`\n== ${name}`);
   const t = Date.now();
   const res = spawnSync(cmd, args, { stdio: 'inherit', env: { ...process.env, PYTHONIOENCODING: 'utf-8' } });
