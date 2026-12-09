@@ -9,12 +9,13 @@ import { advance, createClock, setPaused, setSpeed, type ClockState, type Speed 
 import { initFactory, stepFactory, type FactoryState, type FactoryStep } from '../sim/factory';
 import { machineFailureTime } from '../sim/faults';
 import { namedScenario, NAMED_SCENARIOS, type ScenarioName } from '../sim/scenario';
-import { MACHINE_IDS, type Scenario } from '../sim/types';
+import { injectFault, repair, stopNow } from '../sim/interventions';
+import { MACHINE_IDS, type FaultType, type MachineId, type Scenario } from '../sim/types';
 import type { EdgeVisuals, MachineVisuals, PlantVisual, SceneStatus } from '../three/types';
 
 export const LIVE_SEED = 7;
 /** Warm-up samples for a healthy shift, so buffers have settled when the view opens. */
-const HEALTHY_WARMUP = 30;
+const HEALTHY_WARMUP = 60;
 /** Gradual faults start this many samples before the failure, so the end of the decline is live. */
 const GRADUAL_LEAD = 40;
 
@@ -31,7 +32,11 @@ export interface LiveCore {
   state: FactoryState;
   last: FactoryStep;
   clock: ClockState;
+  /** The last warm-up samples (up to WARM_KEEP, ending with `last`), so charts open with history. */
+  warm: FactoryStep[];
 }
+
+const WARM_KEEP = 60;
 
 export function isScenarioName(s: string | null | undefined): s is ScenarioName {
   return !!s && s in NAMED_SCENARIOS;
@@ -53,24 +58,41 @@ export function createCore(name: ScenarioName = 'healthy', seed = LIVE_SEED, spe
   let state = initFactory(seed, scenario);
   let last = stepFactory(state, scenario);
   state = last.state;
+  const warm = [last];
   // The first published sample is the start sample itself (for a sudden fault, the stop).
   for (let i = 1; i <= startSample(scenario); i++) {
     last = stepFactory(state, scenario);
     state = last.state;
+    warm.push(last);
   }
-  return { name, seed, scenario, state, last, clock: createClock(speed) };
+  return { name, seed, scenario, state, last, clock: createClock(speed), warm: warm.slice(-WARM_KEEP) };
 }
 
-/** Advances by real elapsed time; returns the same object when no sample was due. */
-export function tickCore(core: LiveCore, elapsedMs: number): LiveCore {
+/**
+ * Advances by real elapsed time; returns the same object when no sample was due.
+ * onStep sees every sample, so history and the event log miss nothing at 30x.
+ */
+export function tickCore(core: LiveCore, elapsedMs: number, onStep?: (step: FactoryStep) => void): LiveCore {
   const { clock, steps } = advance(core.clock, elapsedMs);
   if (!steps) return clock === core.clock ? core : { ...core, clock };
   let { state, last } = core;
   for (let i = 0; i < steps; i++) {
     last = stepFactory(state, core.scenario);
     state = last.state;
+    onStep?.(last);
   }
   return { ...core, state, last, clock };
+}
+
+/** Operator actions, applied from the next sample on (see sim/interventions.ts). */
+export const stopCore = (c: LiveCore, id: MachineId): LiveCore => ({ ...c, scenario: stopNow(c.scenario, id, c.state.t) });
+export const injectCore = (c: LiveCore, id: MachineId, type: FaultType, severity: number): LiveCore => ({
+  ...c,
+  scenario: injectFault(c.scenario, id, type, c.state.t, severity),
+});
+export function repairCore(c: LiveCore, id: MachineId): LiveCore {
+  const r = repair(c.state, c.scenario, id, c.state.t);
+  return { ...c, state: r.state, scenario: r.scenario };
 }
 
 export const pauseCore = (c: LiveCore, paused: boolean): LiveCore => ({ ...c, clock: setPaused(c.clock, paused) });

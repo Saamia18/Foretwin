@@ -109,6 +109,12 @@ export const PLANT = {
   compressorWork: { base: 0.3, perSpeed: 0.35 },
 } as const;
 
+/**
+ * Output scale for the plant summary: bottles per sim-minute at throughput 1 (the packer's
+ * rated speed) and bottles per carton (the 2 x 3 groups the case packer lifts). Illustrative.
+ */
+export const OUTPUT = { ratedBottlesPerMinute: 120, bottlesPerCarton: 6 } as const;
+
 /** Nominal temperature at load 0.75 and default ambient; reference for oil viscosity. */
 export function nominalTemp(cfg: MachineConfig): number {
   return SIM.defaultAmbient + cfg.temp.kLoad * 0.75;

@@ -1,16 +1,19 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo } from 'react';
-import { ArrowRight, Box, ShieldCheck } from 'lucide-react';
-import { MACHINES, MATERIAL_CHAIN } from '../../sim';
+import { Suspense, lazy, useMemo } from 'react';
+import { Box } from 'lucide-react';
 import { demoVisuals } from '../../three/demo';
 import { demoMode } from '../../three/params';
-import { Card } from '../components/Card';
-import { isScenarioName } from '../liveCore';
-import { runLiveLoop, useLiveSim } from '../liveSim';
+import { useLiveSim } from '../liveSim';
 import { TwoPane } from '../shell/TwoPane';
+import { EventLog } from '../twin/EventLog';
+import { MachineCard } from '../twin/MachineCard';
+import { MachineDetail } from '../twin/MachineDetail';
+import { MachineList } from '../twin/MachineList';
+import { PlantSummary } from '../twin/PlantSummary';
+import { SimControls } from '../twin/SimControls';
+import { StaleBadge } from '../twin/StaleBadge';
+import { useSimLoop } from '../useSimLoop';
 
 const FactoryScene = lazy(() => import('../../three/FactoryScene'));
-
-const LINE = MATERIAL_CHAIN.map((id) => `${id} ${MACHINES[id].name}`);
 
 function ScenePlaceholder() {
   return (
@@ -24,24 +27,14 @@ function ScenePlaceholder() {
 }
 
 /**
- * Scene data: the live simulator (a healthy shift, or "#/?demo=<scenario>" such as filler-stop),
- * or the frozen "#/?demo=states" snapshot for visual review.
+ * Scene data: the live simulator (carrying on where it was, or "#/?demo=<scenario>" such as
+ * filler-stop), or the frozen "#/?demo=states" snapshot for visual review.
  */
 function useSceneData() {
   const mode = useMemo(demoMode, []);
   const frozen = useMemo(() => (mode === 'states' ? demoVisuals(mode) : null), [mode]);
   const live = useLiveSim((s) => s.scene);
-  useEffect(() => {
-    if (frozen) return;
-    const sim = useLiveSim.getState();
-    sim.start(isScenarioName(mode) ? mode : 'healthy');
-    // A demo scenario holds at its key moment until the 3D scene is on screen, so "0 s" is the event.
-    if (isScenarioName(mode)) sim.pause();
-    return runLiveLoop({ debug: mode !== null });
-  }, [frozen, mode]);
-  const onReady = useCallback(() => {
-    if (!frozen && useLiveSim.getState().paused) useLiveSim.getState().resume();
-  }, [frozen]);
+  const { onReady } = useSimLoop(mode, !frozen);
   return { scene: frozen ?? live, onReady };
 }
 
@@ -50,32 +43,24 @@ export function TwinPage() {
   return (
     <TwoPane
       scene={
-        <Suspense fallback={<ScenePlaceholder />}>
-          <FactoryScene machines={visuals.machines} edges={visuals.edges} plant={visuals.plant} onReady={onReady} />
-        </Suspense>
+        <div className="relative h-full">
+          <Suspense fallback={<ScenePlaceholder />}>
+            <FactoryScene machines={visuals.machines} edges={visuals.edges} plant={visuals.plant} onReady={onReady} />
+          </Suspense>
+          <StaleBadge className="absolute left-3 top-14 z-30 shadow-soft sm:top-3" />
+          <MachineCard />
+        </div>
       }
     >
       <div>
         <h1 className="text-xl text-ink">The line</h1>
-        <p className="mt-1 text-sm text-muted">See trouble before it stops the line.</p>
+        <p className="mt-1 text-sm text-muted">See trouble before it stops the line. Click any machine in the scene to stop it, break it or repair it.</p>
       </div>
-      <Card title="Line overview" eyebrow="Product flow, upstream to downstream">
-        <ol className="flex flex-wrap items-center gap-x-2 gap-y-2 text-sm text-ink">
-          {LINE.map((m, i) => (
-            <li key={m} className="flex items-center gap-2">
-              <span className="rounded-pill border border-line bg-inset px-2.5 py-1">{m}</span>
-              {i < LINE.length - 1 && <ArrowRight aria-hidden className="h-4 w-4 text-faint" />}
-            </li>
-          ))}
-        </ol>
-        <p className="mt-3 text-sm text-muted">Live readings appear here once the simulator is running.</p>
-      </Card>
-      <Card title="Alerts">
-        <div className="flex items-start gap-3 text-sm text-muted">
-          <ShieldCheck aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-ok-ink" />
-          <p>No alerts yet. Alerts and recommendations are advisory only and never control a machine.</p>
-        </div>
-      </Card>
+      <SimControls />
+      <PlantSummary />
+      <EventLog />
+      <MachineList />
+      <MachineDetail />
     </TwoPane>
   );
 }

@@ -53,7 +53,7 @@ export function SceneControls({ className, reduced = false }: { className?: stri
         <span className="sr-only sm:hidden">{following ? 'Stop following' : 'Follow the bottle'}</span>
       </button>
       <div className="flex h-9 items-center rounded-pill border border-line bg-panel/90 px-3 shadow-soft backdrop-blur-sm">
-        <Toggle label="X-ray" checked={xray} onChange={setXray} className="gap-2.5" />
+        <Toggle label="X-ray" checked={xray} onChange={setXray} className="gap-2.5 whitespace-nowrap" />
       </div>
     </div>
   );

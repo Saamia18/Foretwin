@@ -64,7 +64,24 @@ export function Machine({ id, machines, edges, plant, motion, reduced }: Machine
   });
 
   return (
-    <group ref={fx.group} position={[slot.pos[0], 0, slot.pos[1]]} name={id}>
+    <group
+      ref={fx.group}
+      position={[slot.pos[0], 0, slot.pos[1]]}
+      name={id}
+      onClick={(e) => {
+        // A drag to orbit the camera is not a click.
+        if (e.delta > 6) return;
+        e.stopPropagation();
+        useSceneStore.getState().select(id, { card: true });
+      }}
+      onPointerOver={(e) => {
+        e.stopPropagation();
+        document.body.style.cursor = 'pointer';
+      }}
+      onPointerOut={() => {
+        document.body.style.cursor = '';
+      }}
+    >
       <GlowRing size={Math.max(slot.size[0], slot.size[2]) * 1.3} material={fx.ring} />
       {(Object.entries(shell.parts) as Array<[MatKey, NonNullable<(typeof shell.parts)[MatKey]>]>).map(([k, geo]) => (
         <mesh

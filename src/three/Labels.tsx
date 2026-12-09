@@ -15,7 +15,7 @@ import { STATUS } from '../ui/components/status';
 import { clampShift, hiddenByOverlap, layoutLabels, type LabelBox } from './labelLayout';
 import { zoneMachines } from './layout';
 import { MACHINES_LAYOUT } from './plantLayout';
-import { focus, useSceneStore } from './sceneStore';
+import { useSceneStore } from './sceneStore';
 import { ZONE_VIEWS, type MachineVisuals, type SceneStatus, type ZoneView } from './types';
 
 /** Which label wins when two cannot both be shown. */
@@ -106,8 +106,8 @@ export function Labels({ machines }: { machines: MachineVisuals }) {
               <button
                 ref={set('box')}
                 type="button"
-                onClick={() => focus(id)}
-                aria-label={`${id} ${MACHINES[id].name}, ${STATUS[status].label}${notRunning ? `, ${RUN_STATE_LABEL[runState]}` : ''}. Fly the camera here.`}
+                onClick={() => useSceneStore.getState().select(id, { card: true, fly: true })}
+                aria-label={`${id} ${MACHINES[id].name}, ${STATUS[status].label}${notRunning ? `, ${RUN_STATE_LABEL[runState]}` : ''}. Open its actions and fly the camera here.`}
                 className="pointer-events-auto relative flex items-center gap-1.5 whitespace-nowrap rounded-pill border border-line bg-panel/95 py-0.5 pl-2 pr-0.5 text-xs shadow-soft transition duration-200 ease-out hover:-translate-y-0.5"
               >
                 <span className="font-mono font-medium text-ink">{id}</span>

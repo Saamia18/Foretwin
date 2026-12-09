@@ -1,6 +1,7 @@
 /** Camera view and X-ray state shared by the scene, minimap and controls. */
 import { create } from 'zustand';
 import { initialView, initialXray } from './params';
+import type { MachineId } from '../sim/types';
 import type { ViewName } from './types';
 
 interface SceneState {
@@ -16,6 +17,13 @@ interface SceneState {
   stopFollow: () => void;
   focus: (view: ViewName, opts?: { instant?: boolean }) => void;
   setXray: (on: boolean) => void;
+  /** Machine shown in the side panel's detail card. */
+  selected: MachineId;
+  /** Machine whose action card is open over the scene, if any. */
+  card: MachineId | null;
+  /** Select a machine; `card` opens its action card over the scene, `fly` moves the camera to it. */
+  select: (id: MachineId, opts?: { card?: boolean; fly?: boolean }) => void;
+  closeCard: () => void;
 }
 
 export const useSceneStore = create<SceneState>((set, get) => ({
@@ -29,6 +37,13 @@ export const useSceneStore = create<SceneState>((set, get) => ({
   stopFollow: () => set({ following: false, view: 'line', flyId: get().flyId + 1, instant: false }),
   focus: (view, opts) => set({ view, following: false, flyId: get().flyId + 1, instant: opts?.instant ?? false }),
   setXray: (xray) => set({ xray }),
+  selected: 'M4',
+  card: null,
+  select: (id, opts) => {
+    set({ selected: id, ...(opts?.card ? { card: id } : {}) });
+    if (opts?.fly) get().focus(id);
+  },
+  closeCard: () => set({ card: null }),
 }));
 
 /** Flies the camera to a named view. */

@@ -353,6 +353,18 @@ Load is not affected. The machine itself is fine: state stays `healthy`, health 
 
 A stop over samples `[start, end)` trips the machine (no damage), then it restarts. In generated cascade runs the stop starts between samples 60 and 300 and lasts 20 to 90 samples. Stops are not faults: the stopped machine's `fault_type` is empty, but the machines it affects get `induced` with the stopped machine as `cause_machine`.
 
+### 6.7 Live interventions (Twin page only)
+
+`interventions.ts` lets the operator change a running plant. Generated datasets never use it.
+
+- **Stop now:** an operator stop from the next sample until repaired (tripped, no damage).
+- **Inject fault:** only faults valid for the machine type. Gradual faults use the profile's midpoint duration and shape, with the onset set back so the severity at injection equals the chosen *starting severity* (10% to 90%). The fault then keeps building until the machine fails. Sudden faults use the profile's short ramp from the next sample, whatever the slider says. Shock is one event with amplitude scaled across 4 to 9 mm/s. Sensor dropout is one `nan` episode with length scaled across 5 to 40 samples.
+- **Repair:** removes every fault on the machine, ends its operator stop and clears the failed latch. It restarts on the next sample if buffers and supplies allow.
+
+All three are pure functions of the scenario and the sample, so they stay deterministic.
+
+**Plant summary output.** The case packer's throughput × an illustrative rated 120 bottles per minute (`OUTPUT` in config.ts), and 6 bottles per carton.
+
 ## 7. Ground-truth labels
 
 Per machine per sample:
@@ -431,6 +443,6 @@ An illustrative time-of-use tariff, not a real price: 0.10 per kWh off-peak, 0.2
 - Flow is continuous: buffers hold fractions of a minute's flow, not whole bottles. The scene rounds to whole bottles.
 - The line controller is a simple proportional speed trim, not a real accumulation-control scheme.
 - Degradation follows the clock, not running hours or load history.
-- One fault or stop per generated run; no repairs within a run.
+- One fault or stop per generated run; no repairs within a generated run (the live twin allows them, section 6.7).
 - Ambient temperature is constant within a run.
 - Noise is Gaussian and independent from sample to sample. Real sensors have drift and correlated noise.

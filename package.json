@@ -14,7 +14,8 @@
     "gen:features": "tsx scripts/gen-features.ts",
     "ml": "node scripts/run-ml.mjs",
     "qa:shots": "node scripts/qa-shots.mjs",
-    "qa:seq": "node scripts/qa-sequence.mjs"
+    "qa:seq": "node scripts/qa-sequence.mjs",
+    "qa:twin": "node scripts/qa-twin.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",

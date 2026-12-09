@@ -10,3 +10,4 @@ export { healthyScenario, faultScenario, stopScenario, makeFault, namedScenario,
 export { planRuns, scenarioFor, sampleToCsvRow, seedRange, CSV_COLUMNS, CSV_HEADER, type RunPlan, type RunKind } from './dataset';
 export { stepAlarm, runAlarm, limitsFor, ALARM_LIMITS, ALARM_IDLE, type AlarmLimits, type AlarmState } from './baseline-alarm';
 export { createClock, advance, setSpeed, setPaused, stepIntervalMs, type ClockState, type Speed } from './clock';
+export { stopNow, injectFault, repair, needsRepair, faultSpecAt, hasSeverity, SEVERITY_RANGE } from './interventions';
