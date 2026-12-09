@@ -21,3 +21,11 @@ export const REFERENCES: readonly Reference[] = [
 ];
 
 export const doiUrl = (doi: string) => `https://doi.org/${doi}`;
+
+export type ReferenceId = 'errandonea2020' | 'vandinter2022' | 'zhong2023' | 'soori2023' | 'chen2023' | 'benhnaien2025' | 'liu2008';
+
+export function referenceById(id: ReferenceId): Reference {
+  const r = REFERENCES.find((x) => x.id === id);
+  if (!r) throw new Error(`Unknown reference ${id}`);
+  return r;
+}

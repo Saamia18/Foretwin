@@ -1,6 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { ClipboardCheck } from 'lucide-react';
-import { LEVELS } from '../../../learn/levels';
+import { LEVEL_DEFS } from '../../../learn/levels';
+import { isOpen } from '../../../learn/trail';
 import { useProgress } from '../../../learn/progress';
 import { SHIFT } from '../../../learn/shift/engine';
 import { useSceneStore } from '../../../three/sceneStore';
@@ -9,6 +10,8 @@ import { Card } from '../../components/Card';
 import { BadgeGrid, RankCard } from './ProgressPanel';
 import { ShiftResultView } from './ShiftResult';
 import { ShiftView } from './ShiftView';
+import { LevelPage } from './LevelPage';
+import { TrailMap } from './TrailMap';
 import { useShift } from './shiftStore';
 
 export function LearnPage() {
@@ -17,10 +20,30 @@ export function LearnPage() {
   useEffect(() => () => { useShift.getState().pause(); useSceneStore.getState().closeCard(); }, []);
   if (phase === 'loading' || phase === 'running' || phase === 'paused') return <ShiftView />;
   if (phase === 'done') return <ShiftResultView />;
-  return <Overview />;
+  return <LevelOrOverview />;
 }
 
-function Overview() {
+/** "#/learn/3" opens Level 3 (if it is open); anything else shows the trail. */
+function useLevelParam(): number | null {
+  const read = () => { const m = /^#\/learn\/(\d+)/.exec(window.location.hash); return m ? Number(m[1]) : null; };
+  const [n, setN] = useState(read);
+  useEffect(() => {
+    const on = () => setN(read());
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  return n;
+}
+
+function LevelOrOverview() {
+  const n = useLevelParam();
+  const completed = useProgress((s) => s.progress.levels);
+  const level = n !== null ? LEVEL_DEFS[n] : undefined;
+  if (level && isOpen(level.n, completed)) return <LevelPage key={level.n} level={level} />;
+  return <Overview notice={n !== null ? `Level ${n} is not available yet.` : null} />;
+}
+
+function Overview({ notice }: { notice: string | null }) {
   const p = useProgress((s) => s.progress);
   const start = useShift((s) => s.start);
   const last = p.assessments[p.assessments.length - 1];
@@ -28,7 +51,8 @@ function Overview() {
     <div className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:px-6">
       <header>
         <h1 className="text-xl text-ink">Training mode</h1>
-        <p className="mt-1 text-sm text-muted">Six short levels on the live twin, then the Shift Manager assessment. Progress is stored only in this browser.</p>
+        <p className="mt-1 text-sm text-muted">Short levels on the live twin, then the Shift Manager assessment. Progress is stored only in this browser.</p>
+        {notice && <p role="status" className="mt-2 text-sm text-ink">{notice}</p>}
       </header>
       <div className="grid gap-5 md:grid-cols-2">
         <RankCard />
@@ -44,20 +68,7 @@ function Overview() {
           </div>
         </Card>
       </div>
-      <Card eyebrow="Levels" title="Six levels">
-        <ol className="grid gap-2 sm:grid-cols-2">
-          {LEVELS.map((l) => {
-            const done = p.levels.includes(l.n);
-            return (
-              <li key={l.n} className="flex items-center gap-3 rounded-card border border-line bg-inset px-3 py-2">
-                <span aria-hidden className="num flex h-7 w-7 shrink-0 items-center justify-center rounded-pill border border-line bg-panel text-xs text-muted">{l.n}</span>
-                <span className="min-w-0 flex-1 text-sm text-ink">{l.title}</span>
-                <span className="text-xs text-muted">{done ? 'Completed' : 'In preparation'}</span>
-              </li>
-            );
-          })}
-        </ol>
-      </Card>
+      <TrailMap />
       <Card eyebrow="Badges" title="Eight badges">
         <BadgeGrid />
       </Card>
