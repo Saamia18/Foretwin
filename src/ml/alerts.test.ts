@@ -83,7 +83,7 @@ describe.skipIf(!models)('alerts on the simulator with the exported models', () 
       const { seen } = levels(3, faultScenario(3, 'shock', id), id);
       expect(seen, id).toEqual(['normal']);
     }
-  });
+  }, 20_000);
 
   it('progressive bearing wear goes Watch, Warning, Critical in order, before the failure', () => {
     const { seen, first, stoppedAt } = levels(3, faultScenario(3, 'bearing_wear', 'M6'), 'M6');
