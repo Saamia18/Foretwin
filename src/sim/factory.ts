@@ -75,7 +75,7 @@ function machineInput(id: MachineId, p: PlantStep, lineSpeed: number, ambient: n
 export function stepFactory(prev: FactoryState, scenario: Scenario): FactoryStep {
   const t = prev.t;
   const demand = stepDemand(prev.demand, t);
-  const lineSpeed = demand.level;
+  const lineSpeed = demand.level * lineSpeedFactor(scenario, t);
 
   const effects = {} as Record<MachineId, FaultEffects>;
   const failed = {} as Record<MachineId, boolean>;
@@ -127,6 +127,14 @@ export function stepFactory(prev: FactoryState, scenario: Scenario): FactoryStep
     samples,
     plant: { t, lineSpeed, productTemp: s.productTemp, airPressure: s.airPressure, fillerHold: s.fillerHold, edges: p.edges },
   };
+}
+
+/** Operator line-speed factor in force at sample t (1 when none is set). */
+export function lineSpeedFactor(scenario: Scenario, t: number): number {
+  let f = 1;
+  let at = -Infinity;
+  for (const s of scenario.speed ?? []) if (s.start <= t && s.start >= at) { f = s.factor; at = s.start; }
+  return f;
 }
 
 /** Runs a whole scenario and keeps the plant snapshots too. */

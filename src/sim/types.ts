@@ -109,6 +109,16 @@ export interface Scenario {
   ambient: number;
   faults: FaultSpec[];
   stops: StopSpec[];
+  /**
+   * Operator line-speed settings: from sample `start` the line runs at `factor` x the demanded
+   * speed, until the next entry. Absent = full demanded speed (generated datasets never set it).
+   */
+  speed?: SpeedSpec[];
+}
+
+export interface SpeedSpec {
+  start: number;
+  factor: number;
 }
 
 export interface Reading {

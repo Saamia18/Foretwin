@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { initFactory, stepFactory, type FactoryState, type FactoryStep } from './factory';
+import { initFactory, lineSpeedFactor, stepFactory, type FactoryState, type FactoryStep } from './factory';
 import { severityAt } from './faults';
-import { faultSpecAt, injectFault, needsRepair, repair, stopNow } from './interventions';
+import { faultSpecAt, injectFault, needsRepair, repair, setLineSpeed, stopNow } from './interventions';
 import { healthyScenario } from './scenario';
 import type { MachineId, Scenario } from './types';
 
@@ -69,5 +69,26 @@ describe('live interventions', () => {
     const a = injectFault(base, 'M3', 'refrigerant_leak', 50, 0.6);
     const b = injectFault(base, 'M3', 'refrigerant_leak', 50, 0.6);
     expect(a).toEqual(b);
+  });
+});
+
+describe('operator line speed', () => {
+  it('scales the demanded line speed from the chosen sample, and back', () => {
+    const base = healthyScenario(5, 200);
+    let sc = setLineSpeed(base, 50, 0.7);
+    sc = setLineSpeed(sc, 120, 1);
+    expect(lineSpeedFactor(sc, 49)).toBe(1);
+    expect(lineSpeedFactor(sc, 50)).toBe(0.7);
+    expect(lineSpeedFactor(sc, 130)).toBe(1);
+    expect(setLineSpeed(base, 0, 0.01).speed![0]!.factor).toBe(0.3);
+    let a = initFactory(5, base);
+    let b = initFactory(5, sc);
+    let sa: FactoryStep | null = null;
+    let sb: FactoryStep | null = null;
+    for (let t = 0; t < 80; t++) {
+      sa = stepFactory(a, base); a = sa.state;
+      sb = stepFactory(b, sc); b = sb.state;
+    }
+    expect(sb!.plant.lineSpeed).toBeCloseTo(sa!.plant.lineSpeed * 0.7, 6);
   });
 });

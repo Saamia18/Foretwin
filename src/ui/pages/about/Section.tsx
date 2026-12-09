@@ -6,7 +6,7 @@ export function Section({ id, title, children }: { id: string; title: string; ch
   return (
     <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-20">
       <Card>
-        <h2 id={`${id}-h`} tabIndex={-1} className="mb-3 outline-none text-xl text-ink">{title}</h2>
+        <h2 id={`${id}-h`} tabIndex={-1} className="mb-3 text-lg text-ink outline-none">{title}</h2>
         <div className="space-y-3 text-sm leading-relaxed text-ink">{children}</div>
       </Card>
     </section>

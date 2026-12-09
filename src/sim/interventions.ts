@@ -51,6 +51,12 @@ export function injectFault(scenario: Scenario, machine: MachineId, type: FaultT
   return { ...scenario, faults: [...scenario.faults, faultSpecAt(type, machine, t, severity)] };
 }
 
+/** Operator line-speed change from sample t: factor x the demanded speed (clamped to 0.3 to 1). */
+export function setLineSpeed(scenario: Scenario, t: number, factor: number): Scenario {
+  const f = Math.min(1, Math.max(0.3, Number.isFinite(factor) ? factor : 1));
+  return { ...scenario, speed: [...(scenario.speed ?? []).filter((s) => s.start !== t), { start: t, factor: f }] };
+}
+
 /** Whether the severity slider means anything for this fault (sudden faults always stop the machine). */
 export function hasSeverity(type: FaultType): boolean {
   return faultMode(type) !== 'sudden';
