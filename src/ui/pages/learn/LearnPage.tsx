@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ClipboardCheck } from 'lucide-react';
 import { LEVEL_DEFS } from '../../../learn/levels';
+import { learnView } from '../../../learn/routes';
 import { isOpen } from '../../../learn/trail';
 import { useProgress } from '../../../learn/progress';
 import { SHIFT } from '../../../learn/shift/engine';
@@ -8,6 +9,7 @@ import { useSceneStore } from '../../../three/sceneStore';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { BadgeGrid, RankCard } from './ProgressPanel';
+import { ShiftBriefing } from './ShiftBriefing';
 import { ShiftResultView } from './ShiftResult';
 import { ShiftView } from './ShiftView';
 import { LevelPage } from './LevelPage';
@@ -16,11 +18,19 @@ import { useShift } from './shiftStore';
 
 export function LearnPage() {
   const phase = useShift((s) => s.phase);
+  const n = useLevelParam();
+  const completed = useProgress((s) => s.progress.levels);
+  const level = n !== null ? LEVEL_DEFS[n] : undefined;
+  const open = !!level && isOpen(level.n, completed);
   // Leaving the page pauses a running shift; it resumes from the same sample when you come back.
   useEffect(() => () => { useShift.getState().pause(); useSceneStore.getState().closeCard(); }, []);
-  if (phase === 'loading' || phase === 'running' || phase === 'paused') return <ShiftView />;
-  if (phase === 'done') return <ShiftResultView />;
-  return <LevelOrOverview />;
+  switch (learnView(phase, n, open)) {
+    case 'level': return <LevelPage key={level!.n} level={level!} />;
+    case 'briefing': return <ShiftBriefing />;
+    case 'shift': return <ShiftView />;
+    case 'result': return <ShiftResultView />;
+    default: return <Overview notice={n !== null ? `Level ${n} is not available yet.` : null} />;
+  }
 }
 
 /** "#/learn/3" opens Level 3 (if it is open); anything else shows the trail. */
@@ -35,17 +45,9 @@ function useLevelParam(): number | null {
   return n;
 }
 
-function LevelOrOverview() {
-  const n = useLevelParam();
-  const completed = useProgress((s) => s.progress.levels);
-  const level = n !== null ? LEVEL_DEFS[n] : undefined;
-  if (level && isOpen(level.n, completed)) return <LevelPage key={level.n} level={level} />;
-  return <Overview notice={n !== null ? `Level ${n} is not available yet.` : null} />;
-}
-
 function Overview({ notice }: { notice: string | null }) {
   const p = useProgress((s) => s.progress);
-  const start = useShift((s) => s.start);
+  const start = useShift((s) => s.brief);
   const last = p.assessments[p.assessments.length - 1];
   return (
     <div className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:px-6">

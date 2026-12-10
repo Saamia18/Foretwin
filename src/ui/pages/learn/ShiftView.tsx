@@ -1,8 +1,9 @@
-import { Suspense, lazy, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { Pause, Play, Search, Square, Wrench } from 'lucide-react';
+import { hudAlerts } from '../../../learn/shift/briefing';
 import { SHIFT } from '../../../learn/shift/engine';
 import { MACHINES } from '../../../sim/config';
-import { MACHINE_IDS } from '../../../sim/types';
+import { MACHINE_IDS, type MachineId, type RunState } from '../../../sim/types';
 import { useSceneStore } from '../../../three/sceneStore';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
@@ -22,6 +23,8 @@ export const shiftMin = (t: number) => `min ${Math.max(0, t - SHIFT.warm)}`;
 export function ShiftView() {
   const scene = useShift((s) => s.scene);
   const phase = useShift((s) => s.phase);
+  // Switching to a level (or away) pauses the shift; Resume picks it up from the same sample.
+  useEffect(() => () => useShift.getState().pause(), []);
   return (
     <TwoPane
       scene={
@@ -37,6 +40,7 @@ export function ShiftView() {
       }
     >
       <ShiftHud />
+      <CurrentAlerts />
       <MachinesPanel />
       <SelectedMachine />
     </TwoPane>
@@ -73,6 +77,35 @@ function ShiftHud() {
           <Button size="sm" variant="ghost" disabled={phase === 'loading'} onClick={finish}>End shift</Button>
         </div>
       </div>
+      <p className="mt-2 text-xs text-muted">Select a machine below or in the scene to <span className="text-ink">Inspect</span>, <span className="text-ink">Schedule maintenance</span> or <span className="text-ink">Stop now</span>.</p>
+    </Card>
+  );
+}
+
+function CurrentAlerts() {
+  const scene = useShift((s) => s.scene);
+  const levels = useShift((s) => s.levels);
+  if (!scene) return null;
+  const runStates = Object.fromEntries(MACHINE_IDS.map((id) => [id, scene.machines[id].runState])) as Record<MachineId, RunState>;
+  const alerts = hudAlerts(runStates, levels);
+  return (
+    <Card padded={false} className="p-4" aria-live="polite" data-testid="shift-alerts">
+      <h2 className="mb-2 text-sm font-medium text-ink">Current alerts</h2>
+      {alerts.length === 0 ? <p className="text-sm text-muted">No alerts: every machine is running normally.</p> : (
+        <ul className="space-y-1">
+          {alerts.map((a) => (
+            <li key={a.id}>
+              <button type="button" onClick={() => useSceneStore.getState().select(a.id)} aria-label={`Select ${a.id} ${MACHINES[a.id].name}`}
+                className="flex w-full flex-wrap items-center gap-2 rounded-card px-2 py-1 text-left text-sm hover:bg-inset focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink">
+                <span className="num w-7 text-xs text-muted">{a.id}</span>
+                <span className="min-w-0 flex-1 truncate text-ink">{MACHINES[a.id].name}</span>
+                {a.runState !== 'running' && <RunStatePill state={a.runState} />}
+                {a.level && a.level !== 'normal' && <StatusBadge level={a.level} size="sm" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </Card>
   );
 }

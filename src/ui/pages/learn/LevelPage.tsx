@@ -4,11 +4,13 @@ import { ui } from '../../../audio/sfx';
 import { doiUrl, referenceById } from '../../../content/references';
 import { runOf, useLevelRuns } from '../../../learn/levelRuns';
 import { useProgress } from '../../../learn/progress';
+import { LEARN_HASH, levelHash } from '../../../learn/routes';
 import { canAdvance, currentStep, quizScore, type LevelDef, type Step } from '../../../learn/steps';
 import { BUILT_LEVELS, isOpen } from '../../../learn/trail';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { Drawer } from '../../components/Drawer';
+import { prefersReducedMotion } from '../../overlay/useTrackRect';
 import { TwoPane } from '../../shell/TwoPane';
 import { Level1Visual, WIDGETS_1 } from './level1/Level1';
 import { Level2Visual, WIDGETS_2 } from './level2/Level2';
@@ -19,6 +21,9 @@ import { Level6Visual, WIDGETS_6 } from './level6/Level6';
 import { QuizStep } from './QuizStep';
 import { RichText } from './RichText';
 import { Robot, type Mood } from './Robot';
+
+/** Matches TwoPane's stacked layout (Tailwind lg is 1100px). */
+const STACKED = '(max-width: 1099.98px)';
 
 export interface WidgetProps { n: number }
 const WIDGETS: Record<string, ComponentType<WidgetProps>> = { ...WIDGETS_1, ...WIDGETS_2, ...WIDGETS_3, ...WIDGETS_4, ...WIDGETS_5, ...WIDGETS_6 };
@@ -42,9 +47,13 @@ export function LevelPage({ level }: { level: LevelDef }) {
   const Visual = VISUALS[level.n]!;
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [run.step, run.finished]);
+  // Stacked layout (below lg): the guide card sits under the scene, so bring it into view on open, as the demo's highlight does.
+  const guide = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (window.matchMedia(STACKED).matches) guide.current?.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' }); }, []);
   return (
     <TwoPane scene={<Visual step={step} />}>
-      <a href="#/learn" className="inline-flex items-center gap-1 text-sm text-muted hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink">
+      <div ref={guide} className="flex flex-col gap-4">
+      <a href={LEARN_HASH} className="inline-flex items-center gap-1 text-sm text-muted hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink">
         <ArrowLeft aria-hidden className="h-4 w-4" /> Back to the trail
       </a>
       {run.finished ? <Recap level={level} /> : step && (
@@ -74,6 +83,7 @@ export function LevelPage({ level }: { level: LevelDef }) {
       <button type="button" onClick={() => restart(level.n)} className="inline-flex items-center gap-1 self-start text-xs text-muted hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink">
         <RotateCcw aria-hidden className="h-3.5 w-3.5" /> Restart this level
       </button>
+      </div>
     </TwoPane>
   );
 }
@@ -99,9 +109,9 @@ function Recap({ level }: { level: LevelDef }) {
       <div className="mt-4 flex flex-wrap gap-2">
         <Button size="sm" variant="secondary" icon={<BookOpen aria-hidden className="h-4 w-4" />} onClick={() => setHood(true)}>Under the hood</Button>
         {nextOpen ? (
-          <a href={`#/learn/${nextOpen}`} className="inline-flex h-8 items-center rounded-pill border border-primary bg-primary px-3 text-sm font-medium text-on-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">Next: Level {nextOpen}</a>
+          <a href={levelHash(nextOpen)} className="inline-flex h-8 items-center rounded-pill border border-primary bg-primary px-3 text-sm font-medium text-on-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">Next: Level {nextOpen}</a>
         ) : (
-          <a href="#/learn" className="inline-flex h-8 items-center rounded-pill border border-line bg-panel px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink">Back to the trail</a>
+          <a href={LEARN_HASH} className="inline-flex h-8 items-center rounded-pill border border-line bg-panel px-3 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink">Back to the trail</a>
         )}
       </div>
       <Drawer open={hood} onClose={() => setHood(false)} title="Under the hood">

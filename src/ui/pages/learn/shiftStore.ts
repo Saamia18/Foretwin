@@ -11,7 +11,8 @@ import type { AlertLevel } from '../../../ml/alerts';
 import { MACHINE_IDS, type MachineId } from '../../../sim/types';
 import { toSceneData, type LiveScene } from '../../liveCore';
 
-export type ShiftPhase = 'intro' | 'loading' | 'running' | 'paused' | 'done';
+/** intro: on the trail. briefing: the briefing card before the shift starts. */
+export type ShiftPhase = 'intro' | 'briefing' | 'loading' | 'running' | 'paused' | 'done';
 
 interface ShiftState {
   phase: ShiftPhase;
@@ -27,6 +28,8 @@ interface ShiftState {
   result: ShiftResult | null;
   newBadges: string[];
   version: number;
+  /** Shows the briefing card; the shift itself starts from its Start button. */
+  brief: () => void;
   start: () => void;
   pause: () => void;
   resume: () => void;
@@ -91,6 +94,7 @@ function record(res: ShiftResult): string[] {
 export const useShift = create<ShiftState>((set, get) => ({
   phase: 'intro', seed: 0, elapsed: 0, bottles: 0, energyKwh: 0, slow: false, scene: null, levels: null,
   inspected: [], result: null, newBadges: [], version: 0,
+  brief: () => { stopTimer(); runner = null; set({ phase: 'briefing', scene: null, result: null }); },
   start: () => {
     stopTimer();
     const seed = nextSeed();

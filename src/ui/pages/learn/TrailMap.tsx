@@ -1,5 +1,6 @@
 import { Check, ClipboardCheck, Clock, Lock, Play, type LucideIcon } from 'lucide-react';
 import { useProgress } from '../../../learn/progress';
+import { LEARN_HASH, levelHash } from '../../../learn/routes';
 import { BUILT_LEVELS, trailNodes, type NodeStatus } from '../../../learn/trail';
 import { Card } from '../../components/Card';
 import { cx } from '../../cx';
@@ -23,7 +24,7 @@ function soonText(ns: number[]): string {
 
 export function TrailMap() {
   const completed = useProgress((s) => s.progress.levels);
-  const start = useShift((s) => s.start);
+  const start = useShift((s) => s.brief);
   const nodes = trailNodes(completed);
   const built = (BUILT_LEVELS as readonly number[]).filter((n) => completed.includes(n)).length;
   return (
@@ -49,7 +50,7 @@ export function TrailMap() {
           return (
             <g key={node.n} role="listitem">
               {open ? (
-                <a href={`#/learn/${node.n}`} aria-label={`Level ${node.n}, ${node.title}: ${node.note}`} className="focus:outline-none [&:focus-visible>g>circle:first-child]:stroke-ink">{body}</a>
+                <a href={levelHash(node.n)} aria-label={`Level ${node.n}, ${node.title}: ${node.note}`} className="focus:outline-none [&:focus-visible>g>circle:first-child]:stroke-ink">{body}</a>
               ) : (
                 <g aria-label={`Level ${node.n}, ${node.title}: ${node.note}`}>{body}</g>
               )}
@@ -57,7 +58,7 @@ export function TrailMap() {
           );
         })}
         <g role="listitem">
-          <a href="#/learn" onClick={(e) => { e.preventDefault(); start(); }} aria-label="Shift Manager assessment: start the shift" className="focus:outline-none">
+          <a href={LEARN_HASH} onClick={(e) => { e.preventDefault(); start(); }} aria-label="Shift Manager assessment: open the briefing" className="focus:outline-none">
             <rect x={POS[6]![0] - 26} y={POS[6]![1] - 26} width="52" height="52" rx="14" fill="#FFFBF2" stroke="#2E2A24" strokeWidth="2" />
             <text x={POS[6]![0]} y={POS[6]![1] + 5} textAnchor="middle" className="fill-ink text-[13px]">Shift</text>
             <text x={POS[6]![0]} y={POS[6]![1] + 46} textAnchor="middle" className="fill-ink text-[13px]">Assessment</text>
@@ -80,7 +81,7 @@ export function TrailMap() {
           return (
             <li key={node.n}>
               {open ? (
-                <a href={`#/learn/${node.n}`} className="flex items-center gap-3 rounded-card border border-line bg-inset px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink">{inner}</a>
+                <a href={levelHash(node.n)} className="flex items-center gap-3 rounded-card border border-line bg-inset px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink">{inner}</a>
               ) : (
                 <div className={cx('flex items-center gap-3 rounded-card border border-line px-3 py-2', node.status === 'soon' ? 'border-dashed' : 'bg-inset')}>{inner}</div>
               )}

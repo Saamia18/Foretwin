@@ -3,6 +3,7 @@
  * twin tour (script.ts). Static captions only describe the page or what to watch; anything that
  * reports an outcome is a captionFrom, generated from the run (pageCaptions.ts).
  */
+import { LEARN_HASH, levelHash } from '../learn/routes';
 import type { Route } from '../router';
 import { TWIN_DEMO, type DemoId, type DemoScript } from './script';
 
@@ -22,13 +23,13 @@ export const LEARN_DEMO: DemoScript = {
     { at: 15, run: { do: 'highlight', target: 'assessment' } },
     { at: 15, run: { do: 'caption', text: 'Shift Manager: a timed shift with random faults. Inspect machines, slow the line, schedule maintenance or stop a machine, and get graded at the end.' } },
     { at: 21, run: { do: 'highlight', target: null } },
-    { at: 21, run: { do: 'route', hash: '#/learn/1' } },
+    { at: 21, run: { do: 'route', hash: levelHash(1) } },
     { at: 21.2, run: { do: 'caption', text: 'Inside Level 1, Meet the Twin: a guide explains each step, and you move on when the step is done.' } },
     { at: 22, run: { do: 'highlight', target: 'level-step' } },
     { at: 27, run: { do: 'highlight', target: 'scene' } },
     { at: 27, run: { do: 'caption', text: 'This 3D view is the live twin itself, driven by the same seeded simulator.' } },
     { at: 32, run: { do: 'highlight', target: null } },
-    { at: 32, run: { do: 'route', hash: '#/learn' } },
+    { at: 32, run: { do: 'route', hash: LEARN_HASH } },
     { at: 32.2, run: { do: 'caption', text: 'Start at Level 1 when you are ready. The demo only looks around: it never changes your progress.' } },
     { at: 35.5, run: { do: 'end' } },
   ],
