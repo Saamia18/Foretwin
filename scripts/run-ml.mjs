@@ -10,7 +10,11 @@ const tsx = join('node_modules', 'tsx', 'dist', 'cli.mjs');
 const node = (script) => [process.execPath, [tsx, script]];
 const py = (script) => [python, [join('ml', script)]];
 
-const steps = [
+const external = [
+  ['external features (MetroPT-3)', node('scripts/gen-external.ts')],
+  ['external check', py('external_check.py')],
+];
+const chain = [
   ['data', node('scripts/gen-dataset.ts')],
   ['features', node('scripts/gen-features.ts')],
   ['baseline', node('scripts/eval-baseline.ts')],
@@ -20,6 +24,8 @@ const steps = [
   ['root-cause evaluation', node('scripts/eval-rootcause.ts')],
   ['export', py('export_models.py')],
 ];
+// npm run ml:external runs only the MetroPT-3 check; it needs public/models/metrics.json from npm run ml.
+const steps = process.argv.includes('--external') ? external : chain;
 
 for (const [name, [cmd, args]] of steps) {
   console.log(`\n== ${name}`);
@@ -31,4 +37,4 @@ for (const [name, [cmd, args]] of steps) {
   }
   console.log(`   (${((Date.now() - t) / 1000).toFixed(1)} s)`);
 }
-console.log('\nnpm run ml: done. Models and metrics are in public/models/.');
+console.log(`\nnpm run ${steps === external ? 'ml:external' : 'ml'}: done. Metrics are in public/models/metrics.json.`);

@@ -13,6 +13,7 @@
     "gen:data": "tsx scripts/gen-dataset.ts",
     "gen:features": "tsx scripts/gen-features.ts",
     "ml": "node scripts/run-ml.mjs",
+    "ml:external": "node scripts/run-ml.mjs --external",
     "qa:shots": "node scripts/qa-shots.mjs",
     "qa:seq": "node scripts/qa-sequence.mjs",
     "qa:twin": "node scripts/qa-twin.mjs"

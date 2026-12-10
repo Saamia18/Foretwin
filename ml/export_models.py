@@ -81,6 +81,14 @@ if v1.exists():
 rc = OUT / "rootcause.json"
 if rc.exists():
     metrics["rootcause"] = json.loads(rc.read_text(encoding="utf-8"))
+# External check (npm run ml:external, needs the MetroPT-3 CSV): keep it, from ml/out or the current file.
+ext = OUT / "external.json"
+if ext.exists():
+    metrics["external"] = json.loads(ext.read_text(encoding="utf-8"))
+elif (MODELS / "metrics.json").exists():
+    old = json.loads((MODELS / "metrics.json").read_text(encoding="utf-8"))
+    if "external" in old:
+        metrics["external"] = old["external"]
 write_json(MODELS / "metrics.json", metrics)
 
 df, _ = load_features("test")

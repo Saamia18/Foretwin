@@ -1916,5 +1916,295 @@
     "chain": "Capper stopped, then labeller starved."
    }
   ]
+ },
+ "external": {
+  "dataset": "MetroPT-3 (air compressor of a metro train APU), UCI Machine Learning Repository, dataset 791",
+  "licence": "CC BY 4.0",
+  "attribution": [
+   "Davari, Veloso, Ribeiro, Pereira, Gama (2021). Predictive maintenance based on anomaly detection using deep learning for air production unit in the railway industry. IEEE DSAA 2021. doi:10.1109/DSAA53316.2021.9564181",
+   "Veloso, Ribeiro, Pereira, Gama (2022). The MetroPT dataset for predictive maintenance. Scientific Data 9, 764. doi:10.1038/s41597-022-01877-3"
+  ],
+  "label": "small-sample check on real data, not an accuracy claim",
+  "limits": [
+   "Real data from one compressor on one metro train, not a connected plant: no starvation, blocking or cascades.",
+   "No vibration channel, so vibration features and the temperature-vibration correlation are not computed.",
+   "No labels, only four failure reports (all air leaks); healthy and failure windows are inferred from those reports.",
+   "The time before a reported failure is left unlabelled, because the reports do not say when degradation starts.",
+   "Seasonal drift: the median oil temperature is 56.7 C in the training month and up to 66.9 C (2020-07). One month of training data does not cover this, so both detectors alert through much of the test period and the lead times mostly reflect the 7-day look-back limit, not early warning.",
+   "With only 4 failures, these figures are a small-sample check, not an accuracy claim."
+  ],
+  "sampling": {
+   "rows": 1516948,
+   "skipped_rows": 0,
+   "first_timestamp": "2020-02-01 00:00:00",
+   "last_timestamp": "2020-09-01 03:59:50",
+   "median_interval_s": 10,
+   "common_intervals": [
+    {
+     "seconds": 10,
+     "share": 0.8817190053442869
+    },
+    {
+     "seconds": 9,
+     "share": 0.08456261161398519
+    },
+    {
+     "seconds": 12,
+     "share": 0.025261924114685617
+    },
+    {
+     "seconds": 13,
+     "share": 0.005265839874432
+    },
+    {
+     "seconds": 11,
+     "share": 0.0029473673107893684
+    },
+    {
+     "seconds": 21,
+     "share": 6.592188125227843e-06
+    }
+   ],
+   "gaps_over_1h": 160,
+   "minutes_in_span": 306960,
+   "minutes_with_data": 252720,
+   "resample": "mean of the raw samples in each 1-minute bin; minutes with no samples are left empty (skipped by the feature code)",
+   "window": 60,
+   "stride": 5,
+   "windows_written": 52876
+  },
+  "channels": {
+   "temperature": [
+    "Oil_temperature"
+   ],
+   "pressure": [
+    "TP2",
+    "TP3",
+    "Reservoirs"
+   ],
+   "energy": [
+    "Motor_current"
+   ],
+   "vibration": []
+  },
+  "setup": {
+   "features": [
+    "temp_oil_mean",
+    "temp_oil_std",
+    "temp_oil_rms",
+    "temp_oil_peak",
+    "temp_oil_slope",
+    "pressure_tp2_mean",
+    "pressure_tp2_std",
+    "pressure_tp2_rms",
+    "pressure_tp2_peak",
+    "pressure_tp2_slope",
+    "pressure_tp3_mean",
+    "pressure_tp3_std",
+    "pressure_tp3_rms",
+    "pressure_tp3_peak",
+    "pressure_tp3_slope",
+    "pressure_reservoirs_mean",
+    "pressure_reservoirs_std",
+    "pressure_reservoirs_rms",
+    "pressure_reservoirs_peak",
+    "pressure_reservoirs_slope",
+    "energy_current_mean",
+    "energy_current_std",
+    "energy_current_rms",
+    "energy_current_peak",
+    "energy_current_slope"
+   ],
+   "feature_rule": "channelStats from src/ml/features.ts on raw units, kurtosis left out as in the main model (Isolation Forest splits are unaffected by per-feature scaling)",
+   "min_coverage_minutes": 54,
+   "label_rule": "failure: window ends inside a reported interval; healthy: no minute within 7 days before a reported start or 3 days after a reported end; the rest unlabelled",
+   "fit": {
+    "from": "2020-02-01 00:59:00",
+    "to": "2020-02-23 00:00:00",
+    "healthy_windows": 5415
+   },
+   "validation": {
+    "from": "2020-02-23 00:00:00",
+    "to": "2020-03-01 00:00:00",
+    "healthy_windows": 1475
+   },
+   "test": {
+    "from": "2020-03-01 00:00:00",
+    "to": "2020-09-01 03:59:00",
+    "windows": 41843,
+    "failure_windows": 975,
+    "healthy_windows": 32872,
+    "healthy_days": 114.13888888888889
+   },
+   "model_rule": "IsolationForest(n_estimators=100, max_samples=256, random_state=42) on healthy fit windows; alert when score >= 0.5470 (99th percentile of healthy validation scores)",
+   "baseline_rule": "oil temperature window mean > 59.01 C or TP3 window mean < 8.680 bar (99th / 1st percentile of validation windows)",
+   "persistence": 3,
+   "persistence_rule": "alert after 3 consecutive scored windows over the limit, for both; N is the main model's value because the validation week has no failure windows to tune it on",
+   "lookback_days": 7
+  },
+  "test": {
+   "model": {
+    "precision": 0.05114833544037084,
+    "recall": 0.9958974358974358,
+    "f1": 0.09729946390099704,
+    "confusion": {
+     "tp": 971,
+     "fp": 18013,
+     "fn": 4,
+     "tn": 14859
+    },
+    "false_alarms_per_day": 8.349476758335362,
+    "alert_share_healthy": 0.5479739596008761
+   },
+   "baseline": {
+    "precision": 0.036422971604336246,
+    "recall": 0.9958974358974358,
+    "f1": 0.07027574726785844,
+    "confusion": {
+     "tp": 971,
+     "fp": 25688,
+     "fn": 4,
+     "tn": 7184
+    },
+    "false_alarms_per_day": 1.9274762715989293,
+    "alert_share_healthy": 0.7814553419323437
+   }
+  },
+  "drift": [
+   {
+    "month": "2020-02",
+    "oil_temp_median": 56.731766,
+    "motor_current_median": 1.2484077500000001
+   },
+   {
+    "month": "2020-03",
+    "oil_temp_median": 61.866131,
+    "motor_current_median": 1.7261469
+   },
+   {
+    "month": "2020-04",
+    "oil_temp_median": 58.646042,
+    "motor_current_median": 1.4273115
+   },
+   {
+    "month": "2020-05",
+    "oil_temp_median": 63.472202499999995,
+    "motor_current_median": 1.61933185
+   },
+   {
+    "month": "2020-06",
+    "oil_temp_median": 65.15,
+    "motor_current_median": 2.1390317
+   },
+   {
+    "month": "2020-07",
+    "oil_temp_median": 66.873869,
+    "motor_current_median": 2.0814435
+   },
+   {
+    "month": "2020-08",
+    "oil_temp_median": 65.484841,
+    "motor_current_median": 2.0377609
+   },
+   {
+    "month": "2020-09",
+    "oil_temp_median": 57.834537,
+    "motor_current_median": 1.7134127000000001
+   }
+  ],
+  "events": [
+   {
+    "id": "#1",
+    "start": "2020-04-18 00:00",
+    "end": "2020-04-18 23:59",
+    "type": "Air leak",
+    "report": "",
+    "windows_in_interval": 288,
+    "expected_windows_in_interval": 288,
+    "model": {
+     "first_alert": "2020-04-11 11:19",
+     "lead_hours": 156.68333333333334,
+     "at_lookback_limit": false
+    },
+    "model_interval_recall": 1.0,
+    "model_lookback_alert_share": 0.279147235176549,
+    "baseline": {
+     "first_alert": "2020-04-11 08:44",
+     "lead_hours": 159.26666666666668,
+     "at_lookback_limit": false
+    },
+    "baseline_interval_recall": 1.0,
+    "baseline_lookback_alert_share": 0.35443037974683544
+   },
+   {
+    "id": "#2 (listed as #1)",
+    "start": "2020-05-29 23:30",
+    "end": "2020-05-30 06:00",
+    "type": "Air leak",
+    "report": "Maintenance on 30Apr at 12:00",
+    "windows_in_interval": 78,
+    "expected_windows_in_interval": 79,
+    "model": {
+     "first_alert": "2020-05-23 01:44",
+     "lead_hours": 165.76666666666668,
+     "at_lookback_limit": false
+    },
+    "model_interval_recall": 1.0,
+    "model_lookback_alert_share": 0.9081632653061225,
+    "baseline": {
+     "first_alert": "2020-05-23 01:44",
+     "lead_hours": 165.76666666666668,
+     "at_lookback_limit": false
+    },
+    "baseline_interval_recall": 1.0,
+    "baseline_lookback_alert_share": 0.9918367346938776
+   },
+   {
+    "id": "#3",
+    "start": "2020-06-05 10:00",
+    "end": "2020-06-07 14:30",
+    "type": "Air leak",
+    "report": "Maintenance on 8Jun at 16:00",
+    "windows_in_interval": 555,
+    "expected_windows_in_interval": 631,
+    "model": {
+     "first_alert": "2020-05-29 10:04",
+     "lead_hours": 167.93333333333334,
+     "at_lookback_limit": true
+    },
+    "model_interval_recall": 0.9927927927927928,
+    "model_lookback_alert_share": 0.4388857305287095,
+    "baseline": {
+     "first_alert": "2020-05-29 10:04",
+     "lead_hours": 167.93333333333334,
+     "at_lookback_limit": true
+    },
+    "baseline_interval_recall": 0.9927927927927928,
+    "baseline_lookback_alert_share": 0.992040932347925
+   },
+   {
+    "id": "#4",
+    "start": "2020-07-15 14:30",
+    "end": "2020-07-15 19:00",
+    "type": "Air leak",
+    "report": "Maintenance on 16Jul at 00:00",
+    "windows_in_interval": 54,
+    "expected_windows_in_interval": 55,
+    "model": {
+     "first_alert": "2020-07-08 16:24",
+     "lead_hours": 166.1,
+     "at_lookback_limit": false
+    },
+    "model_interval_recall": 1.0,
+    "model_lookback_alert_share": 0.887937187723055,
+    "baseline": {
+     "first_alert": "2020-07-08 16:24",
+     "lead_hours": 166.1,
+     "at_lookback_limit": false
+    },
+    "baseline_interval_recall": 1.0,
+    "baseline_lookback_alert_share": 0.9885795860099929
+   }
+  ]
  }
 }

@@ -3,6 +3,7 @@ import { AlertTriangle, FlaskConical, Info, Terminal } from 'lucide-react';
 import { Card } from '../../components/Card';
 import { Skeleton } from '../../components/Skeleton';
 import { StatTile } from '../../components/StatTile';
+import { ExternalCheckSection } from './ExternalCheck';
 import { ConfusionMatrix, GroupBars, ImportanceBars, Legend, Strip } from './charts';
 import { dec, mins, pct, rootCauseAccuracy, useMetrics, type Metrics } from './metrics';
 
@@ -169,6 +170,7 @@ function Report({ m }: { m: Metrics }) {
           </p>
         </div>
       </Card>
+      <ExternalCheckSection m={m} />
     </>
   );
 }

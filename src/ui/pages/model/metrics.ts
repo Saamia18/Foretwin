@@ -42,6 +42,7 @@ export interface Metrics {
   feature_importances: Array<{ name: string; importance: number }>;
   anomaly_training?: { fit_windows: number; validation_windows: number; validation_runs: number; threshold_rule: string };
   rootcause?: Record<string, unknown>;
+  external?: unknown;
   /** The first model's metrics, kept for comparison. */
   v1?: Metrics;
 }
@@ -81,4 +82,58 @@ export const label = (s: string) => s.replace(/_/g, ' ');
 export function rootCauseAccuracy(m: Metrics): number | null {
   const v = m.rootcause?.['top1_accuracy'];
   return typeof v === 'number' ? v : null;
+}
+
+/** The MetroPT-3 external check (npm run ml:external): real data, kept apart from the simulated results. */
+export interface ExternalLead { first_alert: string; lead_hours: number; at_lookback_limit: boolean }
+export interface ExternalEvent {
+  id: string;
+  start: string;
+  end: string;
+  type: string;
+  report: string;
+  windows_in_interval: number;
+  expected_windows_in_interval: number;
+  model: ExternalLead | null;
+  baseline: ExternalLead | null;
+  model_lookback_alert_share: number | null;
+  baseline_lookback_alert_share: number | null;
+}
+export interface ExternalSide extends Prf { false_alarms_per_day: number; alert_share_healthy: number }
+export interface ExternalCheck {
+  dataset: string;
+  licence: string;
+  attribution: string[];
+  label: string;
+  limits: string[];
+  sampling: { rows: number; median_interval_s: number | null; first_timestamp: string; last_timestamp: string; minutes_with_data: number; minutes_in_span: number; gaps_over_1h: number; resample: string };
+  setup: {
+    min_coverage_minutes: number;
+    label_rule: string;
+    fit: { from: string; to: string; healthy_windows: number };
+    validation: { from: string; to: string; healthy_windows: number };
+    test: { from: string; to: string; windows: number; failure_windows: number; healthy_windows: number; healthy_days: number };
+    model_rule: string;
+    baseline_rule: string;
+    persistence_rule: string;
+    feature_rule: string;
+    lookback_days: number;
+  };
+  test: { model: ExternalSide; baseline: ExternalSide };
+  events: ExternalEvent[];
+  drift: Array<{ month: string; oil_temp_median: number; motor_current_median: number }>;
+}
+
+/** Loose shape check for the external block; anything else reads as "not run yet". */
+export function isExternal(x: unknown): x is ExternalCheck {
+  const e = x as Partial<ExternalCheck> | null;
+  return !!e && typeof e === 'object' && !!e.test?.model && !!e.test.baseline && Array.isArray(e.events) && Array.isArray(e.limits);
+}
+
+/** Lead before a reported failure start, in words. Values come straight from the file. */
+export function leadText(l: ExternalLead | null): string {
+  if (!l) return 'No alert';
+  const h = Math.abs(l.lead_hours).toFixed(1);
+  const side = l.lead_hours >= 0 ? `${h} h before start` : `${h} h after start`;
+  return l.at_lookback_limit ? `${side} (look-back limit)` : side;
 }

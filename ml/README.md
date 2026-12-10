@@ -22,3 +22,7 @@ ml/.venv/bin/python -m pip install -r ml/requirements.txt        # macOS / Linux
 6. `evaluate.py`: `ml/out/metrics.json` and `ml/out/figures/*.png`, all on the held-out test seeds
 7. `eval-rootcause.ts` (when it exists): `ml/out/rootcause.json`
 8. `export_models.py`: `public/models/{anomaly,risk,features,metrics}.json` and `ml/out/parity.json`
+
+## External check (`npm run ml:external`, separate from the chain)
+
+A small-sample check on real data: the MetroPT-3 air compressor (UCI dataset 791, CC BY 4.0; Davari et al. 2021, Veloso et al. 2022). Put `MetroPT3(AirCompressor).csv` and `Data Description_Metro.pdf` in `ml/external/` (git-ignored; nothing is downloaded). `gen-external.ts` measures the sampling interval, resamples to 1 minute and computes features with `src/ml/features.ts`; `external_check.py` labels windows from the four failure reports only, trains on February, tests on March onwards and writes the `external` block of `public/models/metrics.json`. `npm run ml` keeps that block.
