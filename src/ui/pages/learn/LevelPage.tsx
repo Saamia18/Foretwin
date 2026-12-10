@@ -48,7 +48,7 @@ export function LevelPage({ level }: { level: LevelDef }) {
         <ArrowLeft aria-hidden className="h-4 w-4" /> Back to the trail
       </a>
       {run.finished ? <Recap level={level} /> : step && (
-        <Card padded={false} className="p-4">
+        <Card data-demo="level-step" padded={false} className="p-4">
           <p className="text-xs uppercase tracking-wide text-muted">Level {level.n} · {level.title} · step {run.step + 1} of {level.steps.length}</p>
           <div aria-hidden className="mt-2 flex gap-1">{level.steps.map((_, i) => <span key={i} className={`h-1 flex-1 rounded-pill ${i <= run.step ? 'bg-ok' : 'bg-line'}`} />)}</div>
           <div className="mt-3 flex gap-3">
@@ -86,7 +86,7 @@ function Recap({ level }: { level: LevelDef }) {
   const ref = referenceById(level.hood.reference);
   const nextOpen = BUILT_LEVELS.find((n) => n > level.n && isOpen(n, completed));
   return (
-    <Card padded={false} className="p-4">
+    <Card data-demo="level-step" padded={false} className="p-4">
       <div className="flex gap-3">
         <Robot mood="happy" />
         <div>

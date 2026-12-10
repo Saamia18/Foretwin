@@ -10,7 +10,7 @@ export function OutputPanel() {
   const lost = useLab((s) => s.lostBottles);
   const origin = useLab((s) => s.origin);
   return (
-    <Card data-tour="lab-output" padded={false} className="p-4">
+    <Card data-tour="lab-output" data-demo="lab-output" padded={false} className="p-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-sm font-medium text-ink">Line output</h2>
@@ -44,7 +44,7 @@ export function CascadePanel() {
   const span = Math.max(10, ...timeline.map((e) => e.after));
   const sorted = [...timeline].sort((a, b) => a.t - b.t || Number(b.root) - Number(a.root));
   return (
-    <Card padded={false} className="p-4">
+    <Card data-demo="lab-cascade" padded={false} className="p-4">
       <h2 className="text-sm font-medium text-ink">How it spread</h2>
       <p className="text-xs text-muted">When each machine first stopped running, in sim-minutes after the break. Broken here: {roots.join(', ')}.</p>
       {sorted.length === 0 ? (

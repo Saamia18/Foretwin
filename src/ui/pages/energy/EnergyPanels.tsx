@@ -7,6 +7,7 @@ import { Card } from '../../components/Card';
 import { simClock } from '../../live/labels';
 import { SeriesChart } from './SeriesChart';
 import { useEnergy } from './energyStore';
+import { topFlag } from '../../../demo/pageCaptions';
 
 export const rupees = (v: number) => `${TARIFF.symbol}${v.toLocaleString('en-IN', { maximumFractionDigits: v < 100 ? 2 : 0 })}`;
 export const KIND_WORD: Record<FlagKind, string> = { 'idle-running': 'Idle-running', overload: 'Overload' };
@@ -25,7 +26,7 @@ export function MachineEnergyChart() {
     };
   }, [analysis, id, b]);
   return (
-    <Card padded={false} className="p-4">
+    <Card data-demo="energy-chart" padded={false} className="p-4">
       <h2 className="text-sm font-medium text-ink"><span className="num text-muted">{id}</span> {MACHINES[id].name}: power against its healthy baseline</h2>
       <SeriesChart className="mt-2" height={140} marker={at} bands={bands}
         label={`Power of ${MACHINES[id].name} over the run, with its healthy expected power at the same load and the z = ${ENERGY_RULE.zEnergy} line`}
@@ -71,8 +72,9 @@ export function FlagsPanel() {
   const flags = analysis.flags;
   const kwh = flags.reduce((p, f) => p + f.excessKwh, 0);
   const cost = flags.reduce((p, f) => p + f.cost, 0);
+  const top = topFlag(flags);
   return (
-    <Card data-tour="energy-flags" padded={false} className="p-4">
+    <Card data-tour="energy-flags" data-demo="energy-flags" padded={false} className="p-4">
       <h2 className="text-sm font-medium text-ink">Flags and estimated waste</h2>
       <ul className="mt-2 space-y-1 text-xs text-muted">
         <li><strong className="font-medium text-ink">Idle-running:</strong> load z ≤ {ENERGY_RULE.zLoadLow} and power z ≥ {ENERGY_RULE.zEnergy}.</li>
@@ -88,7 +90,7 @@ export function FlagsPanel() {
         <ul className="mt-3 space-y-1">
           {flags.map((f, i) => (
             <li key={i}>
-              <button type="button" onClick={() => { select(f.machine); setAt(f.start); }}
+              <button type="button" data-demo={f === top ? 'energy-flag-top' : undefined} onClick={() => { select(f.machine); setAt(f.start); }}
                 className="flex w-full flex-wrap items-center gap-2 rounded-card border border-line bg-panel px-3 py-1.5 text-left text-sm transition duration-200 ease-out hover:bg-inset focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink">
                 {f.kind === 'overload' ? <Gauge aria-hidden className="h-4 w-4 text-warn-ink" /> : <AlertTriangle aria-hidden className="h-4 w-4 text-warn-ink" />}
                 <span className="font-medium text-ink">{KIND_WORD[f.kind]}</span>

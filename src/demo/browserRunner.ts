@@ -1,44 +1,45 @@
 /**
- * Plays the demo timeline in the browser: a requestAnimationFrame clock (paused while the tab is
- * hidden) feeds runDue, and each action drives the real stores. The cursor glides to the real
- * button and clicks it; if the button is not on screen, the click's effect is applied directly.
- * stopDemo() at any time returns the twin to a clean baseline.
+ * Plays a demo tour in the browser: a requestAnimationFrame clock (stopped while paused or while
+ * the tab is hidden) feeds runDue, and each action drives the real stores. The cursor glides to
+ * the real button and clicks it; if the button is not on screen, the click's effect is applied
+ * directly. Delayed work (cursor glide, click) runs on the demo clock, so pausing freezes it too.
+ * stopDemo() at any time leaves the page in a clean state; leaving the page stops the tour.
  */
+import { parseHash } from '../router';
 import { useSceneStore } from '../three/sceneStore';
 import { useLiveSim } from '../ui/liveSim';
+import { useEnergy } from '../ui/pages/energy/energyStore';
 import { useShell } from '../ui/shellStore';
 import { caption } from './captions';
 import { DEMO_IDLE, useDemo } from './demoStore';
 import { runDue, type DemoEnv } from './engine';
-import { DEMO_SECONDS, DEMO_STEPS, type DemoAction } from './script';
+import { pageCaption, pausePage, performPage, resumePage, setup, sweepAt, teardown } from './pageActions';
+import { DEMO_SCRIPTS, routeOf } from './pageScripts';
+import type { DemoAction, DemoId, DemoScript } from './script';
 
 let raf = 0;
-const timers = new Set<ReturnType<typeof setTimeout>>();
+let script: DemoScript | null = null;
+/** Demo time in seconds. */
+let clock = 0;
+let pending: { at: number; fn: () => void }[] = [];
+let sweep: { action: Extract<DemoAction, { do: 'energySweep' }>; startedAt: number } | null = null;
 const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** Runs fn after `ms` of demo time (not wall time: a paused demo holds it). */
 function later(ms: number, fn: () => void) {
-  const id = setTimeout(() => {
-    timers.delete(id);
-    fn();
-  }, ms);
-  timers.add(id);
+  pending.push({ at: clock + ms / 1000, fn });
 }
 
-/** The clean baseline: healthy plant at 1x, link up, camera on the overview, nothing open. */
-function baseline() {
-  const sim = useLiveSim.getState();
-  sim.setLink(true);
-  sim.setSpeed(1);
-  sim.start('healthy');
-  sim.resume();
-  const scene = useSceneStore.getState();
-  scene.closeCard();
-  scene.focus('overview');
+function runPending() {
+  const due = pending.filter((p) => p.at <= clock);
+  if (!due.length) return;
+  pending = pending.filter((p) => p.at > clock);
+  for (const p of due) p.fn();
 }
 
 function findTarget(target: string): HTMLElement | null {
-  const el = document.querySelector<HTMLElement>(`[data-demo="${target}"]`);
-  return el && el.offsetParent !== null ? el : null;
+  for (const el of document.querySelectorAll<HTMLElement>(`[data-demo="${target}"]`)) if (el.offsetParent !== null) return el;
+  return null;
 }
 
 function click(target: string, effect: DemoAction) {
@@ -59,15 +60,19 @@ function click(target: string, effect: DemoAction) {
 }
 
 function perform(a: DemoAction): void {
+  if (performPage(a)) {
+    if (a.do === 'energySweep') sweep = { action: a, startedAt: clock };
+    return;
+  }
   const sim = useLiveSim.getState();
   const scene = useSceneStore.getState();
   switch (a.do) {
     case 'baseline':
-      return baseline();
+      return script ? setup(script) : undefined;
     case 'caption':
       return useDemo.setState({ caption: a.text });
     case 'captionFrom':
-      return useDemo.setState({ caption: caption(a.gen, { events: sim.events, ml: sim.ml }) });
+      return useDemo.setState({ caption: pageCaption(a.gen) ?? caption(a.gen, { events: sim.events, ml: sim.ml }) });
     case 'camera':
       return scene.focus(a.view);
     case 'follow':
@@ -93,44 +98,78 @@ function perform(a: DemoAction): void {
 
 const env: DemoEnv = { perform };
 
-export function startDemo(): void {
+function onHashChange() {
+  if (script && parseHash(window.location.hash) !== routeOf(script.id)) stopDemo();
+}
+
+export function startDemo(id: DemoId = 'twin'): void {
   stopDemo();
-  if (!/^#\/?(\?|$)/.test(window.location.hash || '#/')) window.location.hash = '#/';
+  const s = DEMO_SCRIPTS[id];
+  script = s;
+  clock = -1e-6;
+  const route = routeOf(id);
+  if (parseHash(window.location.hash || '#/') !== route) window.location.hash = route === 'twin' ? '#/' : `#/${route}`;
   useShell.setState({ demoMode: true });
-  useDemo.setState({ ...DEMO_IDLE, active: true });
-  let t = -1e-6;
+  useDemo.setState({ ...DEMO_IDLE, active: true, id, label: s.label, seconds: s.seconds });
   let last = performance.now();
   let lastPublish = 0;
   const frame = (now: number) => {
-    const dt = document.hidden ? 0 : Math.min(250, now - last) / 1000;
+    const dt = document.hidden || useDemo.getState().paused ? 0 : Math.min(250, now - last) / 1000;
     last = now;
-    const next = t + dt;
-    runDue(DEMO_STEPS, t, next, env);
-    t = next;
+    if (dt > 0) {
+      const next = clock + dt;
+      const prev = clock;
+      clock = next;
+      runDue(s.steps, prev, next, env);
+      if (script !== s) return; // the tour ended inside runDue
+      runPending();
+      if (sweep) {
+        const at = sweepAt(sweep.action, sweep.startedAt, clock);
+        if (at === null) { useEnergy.getState().setAt(sweep.action.to); sweep = null; } else useEnergy.getState().setAt(at);
+      }
+    }
     if (!useDemo.getState().active) return;
     if (now - lastPublish > 100) {
       lastPublish = now;
-      useDemo.setState({ t: Math.min(DEMO_SECONDS, t) });
+      useDemo.setState({ t: Math.max(0, Math.min(s.seconds, clock)) });
     }
-    if (t >= DEMO_SECONDS) return stopDemo();
+    if (clock >= s.seconds) return stopDemo();
     raf = requestAnimationFrame(frame);
   };
-  // Give the Twin page a moment to mount when the demo starts from another page.
-  later(300, () => {
+  // Give the page a moment to mount when the demo starts from another page.
+  setTimeout(() => {
+    if (script !== s) return;
+    window.addEventListener('hashchange', onHashChange);
     last = performance.now();
     raf = requestAnimationFrame(frame);
-  });
+  }, 300);
 }
 
+/** Freezes the tour where it is: the demo clock, pending clicks and the page's simulator. */
+export function pauseDemo(): void {
+  const d = useDemo.getState();
+  if (!d.active || d.paused || !script) return;
+  useDemo.setState({ paused: true });
+  pausePage(script);
+}
+
+export function resumeDemo(): void {
+  const d = useDemo.getState();
+  if (!d.active || !d.paused || !script) return;
+  useDemo.setState({ paused: false });
+  resumePage(script);
+}
+
+export const togglePauseDemo = () => (useDemo.getState().paused ? resumeDemo() : pauseDemo());
+
 export function stopDemo(): void {
-  const wasActive = useDemo.getState().active;
+  const was = script;
+  script = null;
   cancelAnimationFrame(raf);
-  for (const id of timers) clearTimeout(id);
-  timers.clear();
+  window.removeEventListener('hashchange', onHashChange);
+  pending = [];
+  sweep = null;
   useDemo.setState({ ...DEMO_IDLE });
   useShell.setState({ demoMode: false });
-  if (wasActive) {
-    if (useSceneStore.getState().following) useSceneStore.getState().stopFollow();
-    baseline();
-  }
+  if (was) teardown(was);
 }

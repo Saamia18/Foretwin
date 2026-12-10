@@ -16,7 +16,7 @@ export function RankCard() {
   const streak = currentStreak(p.streak, dayKey(new Date()));
   const best = bestGrade(p);
   return (
-    <Card data-tour="progress" eyebrow="Your progress" title={RANKS[i]!.name}>
+    <Card data-tour="progress" data-demo="progress" eyebrow="Your progress" title={RANKS[i]!.name}>
       <ol aria-label="Ranks" className="mb-3 flex gap-1.5">
         {RANKS.map((r, k) => (
           <li key={r.name} className="flex-1">

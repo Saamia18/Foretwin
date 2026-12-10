@@ -21,7 +21,7 @@ export function LabControls() {
         <Button size="sm" variant="primary" className="w-[92px]" onClick={() => setPaused(!paused)}>{paused ? 'Play' : 'Pause'}</Button>
         <div role="group" aria-label="Simulation speed" className="flex h-8 items-center gap-0.5 rounded-pill border border-line bg-inset p-0.5">
           {SIM.speeds.map((v) => (
-            <button key={v} type="button" aria-pressed={speed === v} onClick={() => setSpeed(v)}
+            <button key={v} type="button" data-demo={`lab-speed-${v}`} aria-pressed={speed === v} onClick={() => setSpeed(v)}
               className={cx('num h-full rounded-pill px-2.5 text-xs font-medium transition duration-200 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink', speed === v ? 'bg-ink text-panel' : 'text-muted hover:text-ink')}>
               {v}x
             </button>
@@ -55,7 +55,7 @@ export function BreakPanel() {
   const core = labCore();
   const repairable = needsRepair(core.state, core.scenario, selected);
   return (
-    <Card data-tour="lab-break" padded={false} className="p-4">
+    <Card data-tour="lab-break" data-demo="lab-break" padded={false} className="p-4">
       <h2 className="text-sm font-medium text-ink">Break a machine</h2>
       <p className="mt-1 text-xs text-muted">Pick a machine here or click it in the scene. Only faults that make sense for its type are offered.</p>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -81,8 +81,8 @@ export function BreakPanel() {
       )}
       <div className="mt-3 flex flex-wrap gap-2">
         <Button size="sm" variant="primary" icon={<Zap aria-hidden className="h-4 w-4" />} onClick={() => breakMachine(selected, valid, severity)}>Inject fault</Button>
-        <Button size="sm" variant="secondary" icon={<Square aria-hidden className="h-4 w-4" />} onClick={() => breakMachine(selected, 'stop', 0)}>Stop now</Button>
-        <Button size="sm" variant="ghost" disabled={!repairable} icon={<Wrench aria-hidden className="h-4 w-4" />} onClick={() => repairMachine(selected)}>Repair</Button>
+        <Button data-demo="lab-stop" size="sm" variant="secondary" icon={<Square aria-hidden className="h-4 w-4" />} onClick={() => breakMachine(selected, 'stop', 0)}>Stop now</Button>
+        <Button data-demo="lab-repair" size="sm" variant="ghost" disabled={!repairable} icon={<Wrench aria-hidden className="h-4 w-4" />} onClick={() => repairMachine(selected)}>Repair</Button>
       </div>
     </Card>
   );

@@ -85,5 +85,7 @@ export function caption(gen: CaptionGen, ctx: CaptionCtx): string {
       return cascade(ctx);
     case 'rootcause':
       return rootcause(ctx);
+    default:
+      return ''; // Energy and Lab captions: pageCaptions.ts.
   }
 }

@@ -27,7 +27,7 @@ export function ComparePanel() {
   const target: MachineId = (roots[roots.length - 1] as MachineId | undefined) ?? selected;
   const run = () => useLab.getState().compare(target, Number(hours));
   return (
-    <Card data-tour="lab-compare" padded={false} className="p-4">
+    <Card data-tour="lab-compare" data-demo="lab-compare" padded={false} className="p-4">
       <h2 className="text-sm font-medium text-ink">Compare actions</h2>
       <p className="mt-1 text-xs text-muted">
         Runs copies of the simulator forward from now with the same seed, one per action, for the chosen time. Maintenance targets{' '}
@@ -35,7 +35,7 @@ export function ComparePanel() {
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <Tabs label="Look ahead" size="sm" value={hours} onChange={setHours} items={FORWARD.hours.map((h) => ({ id: String(h), label: `${h} h` }))} />
-        <Button size="sm" variant="primary" icon={<GitCompare aria-hidden className="h-4 w-4" />} onClick={run}>Run comparison</Button>
+        <Button data-demo="lab-compare-run" size="sm" variant="primary" icon={<GitCompare aria-hidden className="h-4 w-4" />} onClick={run}>Run comparison</Button>
       </div>
       {comparison && (
         <>

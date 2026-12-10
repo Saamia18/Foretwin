@@ -35,7 +35,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
   { target: 'progress', title: 'Rank and badges', body: 'Your rank comes from completed levels and the Shift Manager assessment.' },
   { target: 'assessment', title: 'Shift Manager', body: 'A timed shift with random faults, graded at the end.' },
   // Top bar, last
-  { target: 'demo-button', title: 'Demo', body: 'A hands-free 60-second tour of the live twin.' },
+  { target: 'demo-button', title: 'Demo', body: 'A hands-free guided demo of this page (the live twin, Learn, Energy or the What-If Lab), with Pause and Stop.' },
   { target: 'tour-button', title: 'Replay tour', body: 'Open this tour again at any time.' },
 ];
 

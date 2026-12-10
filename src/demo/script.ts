@@ -1,14 +1,23 @@
 /**
- * The 60-second Demo Mode tour, as data: a list of {at, run} steps (seconds of real time).
- * Every scenario is a named simulator scenario; captions that describe what happened are
- * generated from the live run (captions.ts), never written here as claims.
+ * Demo Mode tours, as data: lists of {at, run} steps (seconds of demo time, which stops while the
+ * demo is paused). This file holds the shared action types and the 60-second live-twin tour; the
+ * Learn, Energy and Lab tours are in pageScripts.ts. Every scenario is a real simulator scenario;
+ * captions that describe what happened are generated from the run (captions.ts,
+ * pageCaptions.ts), never written here as claims.
  */
+import type { EnergyScenario } from '../energy/scenarios';
 import type { Speed } from '../sim/clock';
 import type { ScenarioName } from '../sim/scenario';
-import type { MachineId } from '../sim/types';
+import type { FaultType, MachineId } from '../sim/types';
 import type { ViewName } from '../three/types';
 
-export type CaptionGen = 'chiller-alert' | 'chiller-effect' | 'cascade' | 'rootcause';
+export type CaptionGen =
+  | 'chiller-alert' | 'chiller-effect' | 'cascade' | 'rootcause'
+  | 'energy-flags' | 'energy-flag' | 'energy-schedule'
+  | 'lab-cascade' | 'lab-output' | 'lab-compare' | 'lab-recovery';
+
+/** The page each tour runs on. */
+export type DemoId = 'twin' | 'learn' | 'energy' | 'lab';
 
 /** Semantic actions; the runner (browser or headless) decides how to perform each. */
 export type DemoAction =
@@ -24,11 +33,35 @@ export type DemoAction =
   | { do: 'click'; target: string; effect: DemoAction }
   | { do: 'highlight'; target: string | null }
   | { do: 'closing'; show: boolean }
+  /** Set the location hash (Learn tour: open a level and come back). */
+  | { do: 'route'; hash: string }
+  // Energy page
+  /** Move the Energy time slider from `from` to `to` over `seconds` of demo time. */
+  | { do: 'energySweep'; from: number; to: number; seconds: number }
+  /** Open the flag with the most excess energy: select its machine and jump to its start. */
+  | { do: 'energyTopFlag' }
+  | { do: 'energyDelay'; machine: MachineId; minutes: number }
+  | { do: 'energySchedule' }
+  // What-If Lab
+  | { do: 'labSpeed'; speed: Speed }
+  | { do: 'labBreak'; machine: MachineId; fault: FaultType | 'stop' }
+  | { do: 'labRepair'; machine: MachineId }
+  | { do: 'labCompare'; hours: number }
   | { do: 'end' };
 
 export interface DemoStep {
   at: number;
   run: DemoAction;
+}
+
+export interface DemoScript {
+  id: DemoId;
+  /** Short page name shown in the demo bar. */
+  label: string;
+  seconds: number;
+  steps: readonly DemoStep[];
+  /** Energy tour: the run it analyses (loaded by its baseline). */
+  energyRun?: EnergyScenario;
 }
 
 export const DEMO_SECONDS = 60;
@@ -72,3 +105,5 @@ export const DEMO_STEPS: readonly DemoStep[] = [
   { at: 51, run: { do: 'caption', text: 'Measured on simulated held-out runs (test seeds never used in training). Advisory only: alerts never control a machine.' } },
   { at: 59.5, run: { do: 'end' } },
 ];
+
+export const TWIN_DEMO: DemoScript = { id: 'twin', label: 'Live twin', seconds: DEMO_SECONDS, steps: DEMO_STEPS };
