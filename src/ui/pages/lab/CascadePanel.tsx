@@ -10,7 +10,7 @@ export function OutputPanel() {
   const lost = useLab((s) => s.lostBottles);
   const origin = useLab((s) => s.origin);
   return (
-    <Card padded={false} className="p-4">
+    <Card data-tour="lab-output" padded={false} className="p-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-sm font-medium text-ink">Line output</h2>

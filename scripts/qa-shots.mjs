@@ -64,6 +64,7 @@ try {
     const messages = [];
     for (const vp of VIEWPORTS) {
       const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height }, reducedMotion: REDUCED ? 'reduce' : 'no-preference' });
+      if (!process.env.QA_TOUR) await page.addInitScript(() => { try { localStorage.setItem('foretwin.tour', 'done'); } catch {} });
       page.on('console', (msg) => {
         if (IGNORED.test(msg.text())) return;
         if (msg.type() === 'error' || msg.type() === 'warning') {
@@ -100,6 +101,7 @@ try {
   // Navigation pass: hop between every route in one page, as a user would.
   // Catches effect-cleanup and unmount errors that a fresh load never triggers.
   const nav = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await nav.addInitScript(() => { try { localStorage.setItem('foretwin.tour', 'done'); } catch {} });
   const navErrors = [];
   nav.on('console', (msg) => {
     if (IGNORED.test(msg.text())) return;

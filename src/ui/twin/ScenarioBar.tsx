@@ -15,7 +15,7 @@ const SHORT: Record<ScenarioName, string> = {
 export function ScenarioBar() {
   const name = useLiveSim((s) => s.name);
   return (
-    <div className="mt-3 border-t border-line pt-3">
+    <div data-tour="scenarios" className="mt-3 border-t border-line pt-3">
       <p className="mb-2 text-xs font-medium uppercase tracking-wider text-muted">Scenarios</p>
       <div role="group" aria-label="Scenarios" className="flex flex-wrap gap-1.5">
         {(Object.keys(NAMED_SCENARIOS) as ScenarioName[]).map((n) => (

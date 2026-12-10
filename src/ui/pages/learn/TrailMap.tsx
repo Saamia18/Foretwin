@@ -27,7 +27,7 @@ export function TrailMap() {
   const nodes = trailNodes(completed);
   const built = (BUILT_LEVELS as readonly number[]).filter((n) => completed.includes(n)).length;
   return (
-    <Card eyebrow="Levels" title="The trail">
+    <Card data-tour="trail" eyebrow="Levels" title="The trail">
       <p className="mb-3 text-sm text-muted">
         <span className="num text-ink">{built}</span> of {BUILT_LEVELS.length} available levels completed. {soonText(nodes.filter((x) => x.status === 'soon').map((x) => x.n))}
       </p>

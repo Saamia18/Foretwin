@@ -4,7 +4,7 @@ import { NAV } from './nav';
 
 export function NavPills({ route, className }: { route: Route; className?: string }) {
   return (
-    <nav aria-label="Main" className={className}>
+    <nav aria-label="Main" data-tour="nav" className={className}>
       <ul className="-m-1.5 flex items-center gap-1 overflow-x-auto p-1.5 no-scrollbar">
         {NAV.map(({ route: r, label, icon: Icon }) => {
           const active = r === route;

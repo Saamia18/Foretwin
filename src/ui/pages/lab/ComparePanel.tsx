@@ -27,7 +27,7 @@ export function ComparePanel() {
   const target: MachineId = (roots[roots.length - 1] as MachineId | undefined) ?? selected;
   const run = () => useLab.getState().compare(target, Number(hours));
   return (
-    <Card padded={false} className="p-4">
+    <Card data-tour="lab-compare" padded={false} className="p-4">
       <h2 className="text-sm font-medium text-ink">Compare actions</h2>
       <p className="mt-1 text-xs text-muted">
         Runs copies of the simulator forward from now with the same seed, one per action, for the chosen time. Maintenance targets{' '}

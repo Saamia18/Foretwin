@@ -56,7 +56,7 @@ function Overview({ notice }: { notice: string | null }) {
       </header>
       <div className="grid gap-5 md:grid-cols-2">
         <RankCard />
-        <Card eyebrow="Final assessment" title="Shift Manager">
+        <Card data-tour="assessment" eyebrow="Final assessment" title="Shift Manager">
           <p className="text-sm text-ink">
             Run a {SHIFT.samples / 60}-hour shift of the plant in {SHIFT.samples / SHIFT.samplesPerSecond / 60} minutes. Faults will appear at random:
             inspect machines, slow the line, schedule maintenance or stop a machine.

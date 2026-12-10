@@ -19,7 +19,7 @@ export function SchedulePanel() {
     { label: 'Bottles packed', get: (r) => Math.round(r.bottles).toLocaleString('en-IN'), delta: (a, b) => sign(b.bottles - a.bottles, 0) },
   ];
   return (
-    <Card padded={false} className="p-4">
+    <Card data-tour="energy-schedule" padded={false} className="p-4">
       <h2 className="text-sm font-medium text-ink">Scheduling what-if</h2>
       <p className="mt-1 text-xs text-muted">Hold chosen machines off at the start of the shift (06:00), then rerun the simulator over the same seed and compare peak demand.</p>
       <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">

@@ -17,7 +17,7 @@ export function SimControls() {
   const linkUp = useLiveSim((s) => s.linkUp);
   const sim = useLiveSim.getState();
   return (
-    <Card padded={false} className="p-4">
+    <Card data-tour="sim-controls" padded={false} className="p-4">
       <div className="flex flex-wrap items-center gap-2">
         <Button
           variant="primary"

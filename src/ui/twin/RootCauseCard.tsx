@@ -10,7 +10,7 @@ export function RootCauseCard() {
   const ml = useLiveSim((s) => s.ml);
   const rc = ml.rc;
   return (
-    <Card data-demo="card-rootcause" title="Likely root cause" eyebrow="From run states, alerts and the plant graph">
+    <Card data-demo="card-rootcause" data-tour="rootcause" title="Likely root cause" eyebrow="From run states, alerts and the plant graph">
       {ml.status !== 'ready' ? (
         <p className="text-sm text-muted">{ml.status === 'loading' ? 'Loading the models…' : 'Model not trained yet. Run npm run ml.'}</p>
       ) : !rc?.incident ? (

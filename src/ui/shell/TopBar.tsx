@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Pause, Play } from 'lucide-react';
+import { Compass, Pause, Play } from 'lucide-react';
 import type { Route } from '../../router';
 import { Button } from '../components/Button';
 import { Tooltip } from '../components/Tooltip';
@@ -9,6 +9,7 @@ import { Wordmark } from './Logo';
 import { NavPills } from './NavPills';
 import { SimulatedPill } from './SimulatedPill';
 import { SoundControls } from './SoundControls';
+import { startTour } from '../tour/tourStore';
 
 /**
  * Layout by width:
@@ -41,7 +42,7 @@ export function TopBar({ route }: { route: Route }) {
           route={route}
           className="order-4 hidden min-w-0 basis-full sm:block xl:order-2 xl:flex xl:flex-1 xl:basis-auto xl:justify-center"
         />
-        <div className="order-5 basis-full sm:order-2 sm:ml-auto sm:basis-auto xl:order-3 xl:ml-0">
+        <div data-tour="simulated" className="order-5 basis-full sm:order-2 sm:ml-auto sm:basis-auto xl:order-3 xl:ml-0">
           <SimulatedPill />
         </div>
         <div className="order-2 ml-auto flex items-center gap-2 sm:order-3 sm:ml-0 xl:order-4">
@@ -54,9 +55,14 @@ export function TopBar({ route }: { route: Route }) {
               icon={demoMode ? <Pause aria-hidden className="h-4 w-4" /> : <Play aria-hidden className="h-4 w-4" />}
               className="max-sm:w-8 max-sm:px-0"
               aria-label="Demo mode"
+              data-tour="demo-button"
             >
               <span className="hidden sm:inline">{demoMode ? 'Stop demo' : 'Demo'}</span>
             </Button>
+          </Tooltip>
+          <Tooltip content={demoMode ? 'Not available during the demo' : 'Replay the tour of this page'} side="bottom">
+            <Button size="sm" iconOnly disabled={demoMode} onClick={() => startTour()} aria-label="Replay tour" data-tour="tour-button"
+              icon={<Compass aria-hidden className="h-4 w-4" />} />
           </Tooltip>
           <SoundControls />
         </div>

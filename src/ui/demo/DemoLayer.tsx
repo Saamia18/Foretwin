@@ -5,24 +5,15 @@ import { stopDemo } from '../../demo/browserRunner';
 import { useDemo } from '../../demo/demoStore';
 import { DEMO_SECONDS } from '../../demo/script';
 import { Button } from '../components/Button';
+import { useTrackRect } from '../overlay/useTrackRect';
 import { ClosingCard } from './ClosingCard';
 
 function Highlight({ target }: { target: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = document.querySelector<HTMLElement>(`[data-demo="${target}"]`);
-    if (!el) return;
-    el.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-    let raf = 0;
-    const place = () => {
-      const r = el.getBoundingClientRect();
-      const box = ref.current;
-      if (box) Object.assign(box.style, { left: `${r.left - 6}px`, top: `${r.top - 6}px`, width: `${r.width + 12}px`, height: `${r.height + 12}px` });
-      raf = requestAnimationFrame(place);
-    };
-    place();
-    return () => cancelAnimationFrame(raf);
-  }, [target]);
+  useTrackRect('data-demo', target, (r) => {
+    const box = ref.current;
+    if (box) Object.assign(box.style, { left: `${r.left - 6}px`, top: `${r.top - 6}px`, width: `${r.width + 12}px`, height: `${r.height + 12}px` });
+  });
   return <div ref={ref} aria-hidden className="pointer-events-none fixed z-[55] rounded-[18px] border-2 border-primary/80 shadow-[0_0_0_6px_rgb(var(--primary)/0.12)] transition-opacity duration-300 motion-reduce:transition-none" />;
 }
 

@@ -47,7 +47,7 @@ function Row({ id }: { id: MachineId }) {
 
 export function MachineList() {
   return (
-    <Card title="Machines" eyebrow="Select one for detail">
+    <Card data-tour="machines" title="Machines" eyebrow="Select one for detail">
       <div className="flex flex-col gap-3">
         {ZONES.map((z) => (
           <section key={z} aria-labelledby={`zone-${z}`}>

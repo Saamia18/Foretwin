@@ -72,7 +72,7 @@ export function FlagsPanel() {
   const kwh = flags.reduce((p, f) => p + f.excessKwh, 0);
   const cost = flags.reduce((p, f) => p + f.cost, 0);
   return (
-    <Card padded={false} className="p-4">
+    <Card data-tour="energy-flags" padded={false} className="p-4">
       <h2 className="text-sm font-medium text-ink">Flags and estimated waste</h2>
       <ul className="mt-2 space-y-1 text-xs text-muted">
         <li><strong className="font-medium text-ink">Idle-running:</strong> load z ≤ {ENERGY_RULE.zLoadLow} and power z ≥ {ENERGY_RULE.zEnergy}.</li>

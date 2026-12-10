@@ -26,7 +26,7 @@ export function EnergyPage() {
         <h1 className="text-xl text-ink">Energy</h1>
         <p className="mt-1 text-sm text-muted">Power per machine from the simulator's energy channels, against each machine's healthy baseline. All data is simulated; costs use an illustrative tariff.</p>
       </div>
-      <Card padded={false} className="p-4">
+      <Card data-tour="energy-run" padded={false} className="p-4">
         <label className="text-sm font-medium text-ink">
           Run to analyse
           <select value={name} onChange={(e) => load(e.target.value as EnergyScenario)}

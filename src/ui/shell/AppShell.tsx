@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Route } from '../../router';
 import { DemoLayer } from '../demo/DemoLayer';
+import { TourLayer } from '../tour/TourLayer';
 import { BottomTabs } from './BottomTabs';
 import { TopBar } from './TopBar';
 
@@ -23,6 +24,7 @@ export function AppShell({ route, children }: { route: Route; children: ReactNod
       </main>
       <BottomTabs route={route} />
       <DemoLayer />
+      <TourLayer route={route} />
     </div>
   );
 }

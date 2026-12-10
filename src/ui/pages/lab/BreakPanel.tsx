@@ -55,7 +55,7 @@ export function BreakPanel() {
   const core = labCore();
   const repairable = needsRepair(core.state, core.scenario, selected);
   return (
-    <Card padded={false} className="p-4">
+    <Card data-tour="lab-break" padded={false} className="p-4">
       <h2 className="text-sm font-medium text-ink">Break a machine</h2>
       <p className="mt-1 text-xs text-muted">Pick a machine here or click it in the scene. Only faults that make sense for its type are offered.</p>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">

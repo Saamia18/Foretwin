@@ -28,7 +28,7 @@ function Header({ m }: { m?: Metrics }) {
 
 function EmptyState() {
   return (
-    <Card title="Model not trained yet" eyebrow="No metrics file">
+    <Card data-tour="model-missing" title="Model not trained yet" eyebrow="No metrics file">
       <p className="text-sm text-muted">
         This page reads <code className="num text-ink">public/models/metrics.json</code>, which has not been generated. Train and evaluate the models with:
       </p>
@@ -60,7 +60,7 @@ const ROWS: Row[] = [
 function Comparison({ m }: { m: Metrics }) {
   const v1 = m.v1;
   return (
-    <Card title="Baseline vs model" eyebrow="Gradual and sudden faults">
+    <Card data-tour="model-baseline" title="Baseline vs model" eyebrow="Gradual and sudden faults">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[40rem] text-sm">
           <thead>
@@ -161,7 +161,7 @@ function Report({ m }: { m: Metrics }) {
           <ImportanceBars items={m.feature_importances.slice(0, 12)} />
         </Card>
       </div>
-      <Card variant="inset" title="How these were measured">
+      <Card data-tour="model-method" variant="inset" title="How these were measured">
         <div className="flex items-start gap-3 text-sm text-muted">
           <Info aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
           <p>
