@@ -3,7 +3,18 @@
  * towards the goal (its simulator throughput) with a time constant of about 0.4 s, so a stop
  * winds down over about a second. Under reduced motion the speed is 0 (slow loops stop). Pure.
  */
+import { BUFFERS, SIM } from '../../sim/config';
 import { dampFactor } from '../fly';
+import { BOTTLE_PITCH } from '../queueLayout';
+
+/** Bottles the line moves per sim-minute at full throughput (the accumulation conveyors' bottles / minutes). */
+export const BOTTLES_PER_MINUTE = BUFFERS['M4-M5'].bottles / BUFFERS['M4-M5'].minutes;
+/**
+ * Belt speed in scene units per real second at full throughput. At 1x one sim-minute lasts one real
+ * second, so bottles spaced one pitch apart arrive at exactly the simulator's flow rate and a queue
+ * grows or drains as fast as the simulator's buffer does.
+ */
+export const BELT_SPEED = (BOTTLE_PITCH * BOTTLES_PER_MINUTE * SIM.liveSamplesPerSecond) / SIM.sampleMinutes;
 
 /** Rate for dampFactor: 95% of the way in about 1.2 s. */
 export const WIND_RATE = 2.5;

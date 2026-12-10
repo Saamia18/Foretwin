@@ -14,7 +14,7 @@ import { BOTTLE_SEGMENTS, CONVEYOR } from './plantLayout';
 import { world } from './routes';
 import { box, cyl, rbox } from './shells/parts';
 import { DRIVE_PORTS } from './shells/conveyorDrive';
-import { windSpeed, type BeltMotion } from './process/motion';
+import { BELT_SPEED, windSpeed, type BeltMotion } from './process/motion';
 import type { MachineVisuals } from './types';
 
 const LEN = CONVEYOR.x1 - CONVEYOR.x0;
@@ -23,8 +23,6 @@ const Y = CONVEYOR.height;
 const Z = CONVEYOR.z;
 const HALF = CONVEYOR.width / 2;
 const SLAT = 0.16;
-/** Belt speed in scene units per second at full throughput. */
-export const BELT_SPEED = 0.45;
 
 /** Belt slats: a 32 x 4 texture with a darker line at one end of each slat. */
 function slatTexture(): DataTexture {

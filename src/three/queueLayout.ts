@@ -38,19 +38,25 @@ export function queueCount(fill: number, capacity: number): number {
  */
 export function queueLayout(fill: number, spec: QueueSpec, pitch = BOTTLE_PITCH): Array<[number, number]> {
   const n = queueCount(fill, spec.capacity);
+  const out: Array<[number, number]> = [];
+  for (let i = 0; i < n; i++) out.push(queueSlot(spec, i, pitch));
+  return out;
+}
+
+/**
+ * Position [x, z] of queue slot i (0 = downstream end). Slots fill row by row across the lanes;
+ * indices past the capacity continue upstream at the same spacing.
+ */
+export function queueSlot(spec: QueueSpec, i: number, pitch = BOTTLE_PITCH): [number, number] {
   const lanes = lanesFor(spec, pitch);
   const rows = Math.ceil(spec.capacity / lanes);
   const len = spec.x1 - spec.x0;
   const dx = Math.min(pitch, len / Math.max(1, rows));
   const dz = Math.min(pitch, spec.width / lanes);
-  const out: Array<[number, number]> = [];
-  for (let i = 0; i < n; i++) {
-    const row = Math.floor(i / lanes);
-    const lane = i % lanes;
-    // Alternate rows shift by half a pitch (nested packing) when there is more than one lane.
-    const stagger = lanes > 1 && row % 2 === 1 ? dz / 2 : 0;
-    const zOff = (lane - (lanes - 1) / 2) * dz + stagger - (lanes > 1 ? dz / 4 : 0);
-    out.push([spec.x1 - dx * (row + 0.5), spec.z + zOff]);
-  }
-  return out;
+  const row = Math.floor(i / lanes);
+  const lane = i % lanes;
+  // Alternate rows shift by half a pitch (nested packing) when there is more than one lane.
+  const stagger = lanes > 1 && row % 2 === 1 ? dz / 2 : 0;
+  const zOff = (lane - (lanes - 1) / 2) * dz + stagger - (lanes > 1 ? dz / 4 : 0);
+  return [spec.x1 - dx * (row + 0.5), spec.z + zOff];
 }
