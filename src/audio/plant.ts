@@ -27,7 +27,13 @@ export interface PlantInput {
 }
 
 const POS = Object.fromEntries(MACHINE_IDS.map((id) => [id, MACHINES_LAYOUT[id].pos])) as Record<MachineId, [number, number]>;
-const HUM_GAIN = 0.09;
+const HUM_GAIN = 0.13;
+/**
+ * Hum partials (multiple of the base pitch, gain). Base pitches are 60 to 110 Hz, below what laptop
+ * and phone speakers reproduce, so the 2nd to 4th harmonics carry the hum there (the ear still hears
+ * the base pitch); the half-pitch sub adds body on headphones.
+ */
+const PARTIALS: readonly [OscillatorType, number, number][] = [['triangle', 1, 0.55], ['sine', 2, 0.4], ['sine', 3, 0.26], ['sine', 4, 0.14], ['sine', 0.5, 0.25]];
 const XFADE = 0.6;
 
 class Hum {
@@ -45,7 +51,7 @@ class Hum {
     this.out = fadeIn(this.pan, 0, 0.01);
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
-    lp.frequency.value = 650;
+    lp.frequency.value = 1100;
     lp.Q.value = 0.4;
     // Amplitude wobble that deepens with vibration: the "rough" hum.
     const am = ctx.createGain();
@@ -66,7 +72,7 @@ class Hum {
       o.connect(gg).connect(am);
       return o;
     };
-    this.oscs = [partial('triangle', 1, 0.7), partial('sine', 2, 0.25), partial('sine', 0.5, 0.35)];
+    this.oscs = PARTIALS.map(([type, mult, g]) => partial(type, mult, g));
     this.noise = ctx.createBufferSource();
     this.noise.buffer = b.noise;
     this.noise.loop = true;
@@ -85,7 +91,7 @@ class Hum {
   set(freq: number, gain: number, rough: number, pan: number) {
     const t = this.b.ctx.currentTime;
     // ~1 s wind-down when a machine stops, matching the scene.
-    this.oscs.forEach((o, i) => o.frequency.setTargetAtTime(freq * [1, 2, 0.5][i]!, t, 0.35));
+    this.oscs.forEach((o, i) => o.frequency.setTargetAtTime(freq * PARTIALS[i]![1], t, 0.35));
     this.out.gain.setTargetAtTime(clampGain(gain), t, 0.3);
     this.roughGain.gain.setTargetAtTime(rough * 0.6, t, 0.3);
     this.lfoDepth.gain.setTargetAtTime(rough * 0.5, t, 0.3);
@@ -181,8 +187,8 @@ export class PlantAudio {
   private start(b: Buses) {
     this.stop();
     this.b = b;
-    this.ambient = loop(b, 320, 0.03);
-    this.rumble = loop(b, 110, 0);
+    this.ambient = loop(b, 600, 0.03);
+    this.rumble = loop(b, 200, 0);
   }
 
   stop() {

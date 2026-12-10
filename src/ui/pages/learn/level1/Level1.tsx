@@ -13,11 +13,14 @@ import { StaleBadge } from '../../../twin/StaleBadge';
 import { useSimLoop } from '../../../useSimLoop';
 import type { WidgetProps } from '../LevelPage';
 
+import { usePlantAudio } from '../../../../audio/usePlantAudio';
+
 const FactoryScene = lazy(() => import('../../../../three/FactoryScene'));
 
 /** The live twin's plant (same simulator and store as the Twin page). */
 export function Level1Visual(_: { step: Step | null }) {
   useSimLoop(null);
+  usePlantAudio();
   const scene = useLiveSim((s) => s.scene);
   useEffect(() => () => useSceneStore.getState().closeCard(), []);
   return (

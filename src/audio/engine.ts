@@ -75,13 +75,28 @@ function build(): Buses | null {
 
 /** Creates or resumes the context. Call from a user gesture. */
 export function unlock(): void {
-  if (!buses) buses = build();
-  // Mark the gesture even without Web Audio, so the "Tap to enable sound" hint goes away.
-  if (typeof window !== 'undefined') useSound.getState().markUnlocked();
-  if (!buses) return;
-  if (buses.ctx.state === 'suspended') void buses.ctx.resume();
+  if (!buses) {
+    buses = build();
+    // Re-apply the master level whenever the browser starts or stops the context (resume, interruptions).
+    buses?.ctx.addEventListener('statechange', applySettings);
+  }
+  if (!buses) {
+    // No Web Audio: mark the gesture anyway so the "Tap to enable sound" hint goes away.
+    if (typeof window !== 'undefined') useSound.getState().markUnlocked();
+    return;
+  }
+  const ctx = buses.ctx;
+  // "interrupted" is Safari's state after a phone call or another app took the audio session.
+  if (ctx.state !== 'running') {
+    void ctx.resume().then(() => { if (ctx.state === 'running') useSound.getState().markUnlocked(); applySettings(); }, () => {});
+  } else {
+    useSound.getState().markUnlocked();
+  }
   applySettings();
 }
+
+/** True while the context exists and is running. */
+export const isRunning = (): boolean => buses?.ctx.state === 'running';
 
 /** The live graph, or null until unlocked and running. */
 export function audio(): Buses | null {
@@ -100,19 +115,19 @@ export function fadeIn(dest: AudioNode, g: number, seconds: number): GainNode {
 
 let installed = false;
 
-/** Unlock on the first gesture, follow settings, and fade out while the tab is hidden. */
+/**
+ * Browsers only allow audio to start inside certain gestures (click, keydown, touchend, mouse
+ * pointerdown; a touch pointerdown does not count). So every one of them retries the unlock
+ * until the context is running, and again whenever the browser suspends it later.
+ */
+const GESTURES = ['pointerdown', 'pointerup', 'click', 'touchend', 'keydown'] as const;
+
+/** Unlock on a gesture, follow settings, and fade out while the tab is hidden. */
 export function installAudio(): () => void {
   if (installed || typeof window === 'undefined') return () => {};
   installed = true;
-  const onGesture = () => {
-    unlock();
-    if (buses) {
-      window.removeEventListener('pointerdown', onGesture, true);
-      window.removeEventListener('keydown', onGesture, true);
-    }
-  };
-  window.addEventListener('pointerdown', onGesture, true);
-  window.addEventListener('keydown', onGesture, true);
+  const onGesture = () => { if (!isRunning()) unlock(); };
+  for (const g of GESTURES) window.addEventListener(g, onGesture, true);
   const onVis = () => {
     hidden = document.visibilityState === 'hidden';
     applySettings();
@@ -121,8 +136,7 @@ export function installAudio(): () => void {
   const unsub = useSound.subscribe(applySettings);
   return () => {
     installed = false;
-    window.removeEventListener('pointerdown', onGesture, true);
-    window.removeEventListener('keydown', onGesture, true);
+    for (const g of GESTURES) window.removeEventListener(g, onGesture, true);
     document.removeEventListener('visibilitychange', onVis);
     unsub();
   };

@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect } from 'react';
+import { usePlantAudio, type PlantSource } from '../../../audio/usePlantAudio';
 import { useSceneStore } from '../../../three/sceneStore';
 import { TwoPane } from '../../shell/TwoPane';
 import { BreakPanel, LabControls } from './BreakPanel';
@@ -23,8 +24,12 @@ function useLabLoop() {
   }, []);
 }
 
+/** The lab's own simulator copy (no alert levels, so no chimes). */
+const labSound = (): PlantSource => { const l = useLab.getState(); return { machines: l.scene.machines, levels: null, paused: l.paused }; };
+
 export function LabPage() {
   useLabLoop();
+  usePlantAudio(labSound);
   const scene = useLab((s) => s.scene);
   return (
     <TwoPane

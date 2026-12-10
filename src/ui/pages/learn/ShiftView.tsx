@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
+import { usePlantAudio, type PlantSource } from '../../../audio/usePlantAudio';
 import { Pause, Play, Search, Square, Wrench } from 'lucide-react';
 import { hudAlerts } from '../../../learn/shift/briefing';
 import { SHIFT } from '../../../learn/shift/engine';
@@ -20,7 +21,14 @@ const FactoryScene = lazy(() => import('../../../three/FactoryScene'));
 /** Shift-relative sim time, e.g. "min 42". */
 export const shiftMin = (t: number) => `min ${Math.max(0, t - SHIFT.warm)}`;
 
+/** The assessment's own simulator; chimes follow its alert levels. */
+const shiftSound = (): PlantSource | null => {
+  const s = useShift.getState();
+  return s.scene ? { machines: s.scene.machines, levels: s.levels, paused: s.phase !== 'running' } : null;
+};
+
 export function ShiftView() {
+  usePlantAudio(shiftSound);
   const scene = useShift((s) => s.scene);
   const phase = useShift((s) => s.phase);
   // Switching to a level (or away) pauses the shift; Resume picks it up from the same sample.

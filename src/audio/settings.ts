@@ -12,7 +12,7 @@ export interface SoundSettings {
   alarmsOn: boolean;
 }
 
-const DEFAULTS: SoundSettings = { on: true, volume: 0.6, alarmsOn: true };
+const DEFAULTS: SoundSettings = { on: true, volume: 0.8, alarmsOn: true };
 
 function read(): SoundSettings {
   try {

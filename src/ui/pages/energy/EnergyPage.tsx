@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo } from 'react';
+import { usePlantAudio, type PlantSource } from '../../../audio/usePlantAudio';
 import { ENERGY_SCENARIOS, type EnergyScenario } from '../../../energy/scenarios';
 import { MACHINES } from '../../../sim/config';
 import { MACHINE_IDS } from '../../../sim/types';
@@ -15,7 +16,15 @@ import { useEnergy } from './energyStore';
 
 const FactoryScene = lazy(() => import('../../../three/FactoryScene'));
 
+/** The replayed minute being viewed: hums only (paused, no chimes). */
+const energySound = (): PlantSource | null => {
+  const e = useEnergy.getState();
+  const step = e.analysis.steps[Math.min(e.at, e.analysis.steps.length - 1)];
+  return step ? { machines: toSceneData(step).machines, levels: null, paused: true } : null;
+};
+
 export function EnergyPage() {
+  usePlantAudio(energySound);
   const { analysis, at, name, load, setAt } = useEnergy();
   const step = analysis.steps[Math.min(at, analysis.steps.length - 1)]!;
   const scene = useMemo(() => toSceneData(step), [step]);
