@@ -5,7 +5,7 @@ import { doiUrl, referenceById } from '../../../content/references';
 import { runOf, useLevelRuns } from '../../../learn/levelRuns';
 import { useProgress } from '../../../learn/progress';
 import { LEARN_HASH, levelHash } from '../../../learn/routes';
-import { canAdvance, currentStep, quizScore, type LevelDef, type Step } from '../../../learn/steps';
+import { canAdvance, currentStep, hintOpen, quizScore, type LevelDef, type RunState as LevelRun, type Step } from '../../../learn/steps';
 import { BUILT_LEVELS, isOpen } from '../../../learn/trail';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
@@ -29,11 +29,12 @@ export interface WidgetProps { n: number }
 const WIDGETS: Record<string, ComponentType<WidgetProps>> = { ...WIDGETS_1, ...WIDGETS_2, ...WIDGETS_3, ...WIDGETS_4, ...WIDGETS_5, ...WIDGETS_6 };
 const VISUALS: Record<number, ComponentType<{ step: Step | null }>> = { 1: Level1Visual, 2: Level2Visual, 3: Level3Visual, 4: Level4Visual, 5: Level5Visual, 6: Level6Visual };
 
-function moodFor(step: Step | null, ready: boolean, answers: Record<string, number>, stepIdx: number): Mood {
+function moodFor(step: Step | null, ready: boolean, run: LevelRun): Mood {
   if (!step) return 'happy';
   if (step.kind === 'read') return 'neutral';
   if (step.kind === 'quiz') {
-    const wrong = step.questions.some((q, i) => { const a = answers[`${stepIdx}-${i}`]; return a !== undefined && a !== q.answer; });
+    if (hintOpen(run)) return 'thinking';
+    const wrong = step.questions.some((q, i) => { const k = `${run.step}-${i}`; const a = run.answers[k]; return a !== undefined && a !== q.answer && !run.shown.includes(k); });
     return wrong ? 'concerned' : ready ? 'happy' : 'thinking';
   }
   return ready ? 'happy' : 'thinking';
@@ -41,7 +42,7 @@ function moodFor(step: Step | null, ready: boolean, answers: Record<string, numb
 
 export function LevelPage({ level }: { level: LevelDef }) {
   const run = useLevelRuns((s) => runOf(s.runs, level.n));
-  const { next, back, answer, restart } = useLevelRuns.getState();
+  const { next, back, answer, toggleHint, showAnswer, restart } = useLevelRuns.getState();
   const step = currentStep(level, run);
   const ready = canAdvance(level, run);
   const Visual = VISUALS[level.n]!;
@@ -61,7 +62,7 @@ export function LevelPage({ level }: { level: LevelDef }) {
           <p className="text-xs uppercase tracking-wide text-muted">Level {level.n} · {level.title} · step {run.step + 1} of {level.steps.length}</p>
           <div aria-hidden className="mt-2 flex gap-1">{level.steps.map((_, i) => <span key={i} className={`h-1 flex-1 rounded-pill ${i <= run.step ? 'bg-ok' : 'bg-line'}`} />)}</div>
           <div className="mt-3 flex gap-3">
-            <Robot mood={moodFor(step, ready, run.answers, run.step)} />
+            <Robot mood={moodFor(step, ready, run)} />
             <div className="min-w-0 flex-1 rounded-card border border-line bg-inset p-3">
               <h2 ref={heading} tabIndex={-1} className="text-base font-medium text-ink outline-none">{step.title}</h2>
               {'body' in step && <p className="mt-1 text-sm leading-relaxed text-ink"><RichText text={step.body} /></p>}
@@ -69,11 +70,11 @@ export function LevelPage({ level }: { level: LevelDef }) {
           </div>
           <div className="mt-4">
             {(step.kind === 'explore' || step.kind === 'task') && (() => { const W = WIDGETS[step.widget]; return W ? <W n={level.n} /> : null; })()}
-            {step.kind === 'quiz' && <QuizStep step={run.step} questions={step.questions} answers={run.answers} onAnswer={(q, c) => answer(level.n, q, c)} />}
+            {step.kind === 'quiz' && <QuizStep step={run.step} questions={step.questions} run={run} onAnswer={(q, c) => answer(level.n, q, c)} onHint={(q) => toggleHint(level.n, q)} onShow={(q) => showAnswer(level.n, q)} />}
           </div>
           <div className="mt-4 flex items-center justify-between gap-2 border-t border-line pt-3">
             <Button size="sm" variant="ghost" disabled={run.step === 0} onClick={() => back(level.n)} icon={<ArrowLeft aria-hidden className="h-4 w-4" />}>Back</Button>
-            {!ready && step.kind !== 'read' && <span className="text-xs text-muted">{step.kind === 'quiz' ? 'Answer all three correctly to finish.' : 'Complete the step to continue.'}</span>}
+            {!ready && step.kind !== 'read' && <span className="text-xs text-muted">{step.kind === 'quiz' ? 'Answer all three (or show the answer) to finish.' : 'Complete the step to continue.'}</span>}
             <Button size="sm" variant="primary" disabled={!ready} onClick={() => { if (next(level.n)) ui.levelComplete(); }} icon={<ArrowRight aria-hidden className="h-4 w-4" />}>
               {run.step === level.steps.length - 1 ? 'Finish level' : 'Next'}
             </Button>
@@ -102,7 +103,10 @@ function Recap({ level }: { level: LevelDef }) {
         <div>
           <p className="text-xs uppercase tracking-wide text-muted">Level {level.n} complete</p>
           <h2 tabIndex={-1} className="text-lg text-ink">{level.title}: recap</h2>
-          <p className="text-sm text-muted">Quiz: <span className="num text-ink">{score.correct} of {score.total}</span> right at the first try.</p>
+          <p className="text-sm text-muted">
+            Quiz: <span className="num text-ink">{score.correct} of {score.total}</span> answered correctly at the first try
+            {score.shown > 0 ? <>, <span className="num text-ink">{score.shown}</span> {score.shown === 1 ? 'answer' : 'answers'} shown</> : null}.
+          </p>
         </div>
       </div>
       <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-ink">{level.recap.map((r) => <li key={r}>{r}</li>)}</ul>

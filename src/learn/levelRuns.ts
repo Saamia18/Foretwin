@@ -2,20 +2,41 @@
 import { create } from 'zustand';
 import { LEVEL_DEFS } from './levels';
 import { useProgress } from './progress';
-import { advance, answer, NEW_RUN, reach, type RunState } from './steps';
+import { advance, answer, NEW_RUN, reach, showAnswer, toggleHint, type RunState } from './steps';
 
 const KEY = 'foretwin.levels';
 
-function read(): Record<number, RunState> {
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** Parses saved runs. Fields added later (hints, shown) default to empty, so older saves still load. */
+export function parseRuns(raw: string | null): Record<number, RunState> {
   try {
-    const v = JSON.parse(window.localStorage.getItem(KEY) ?? '{}') as Record<string, Partial<RunState>>;
+    const v = JSON.parse(raw ?? '{}') as Record<string, Partial<RunState>>;
     const out: Record<number, RunState> = {};
+    if (!isObj(v)) return out;
     for (const [k, r] of Object.entries(v)) {
       const n = Number(k);
       if (!LEVEL_DEFS[n] || typeof r?.step !== 'number') continue;
-      out[n] = { ...NEW_RUN, ...r, step: Math.min(Math.max(0, r.step), LEVEL_DEFS[n]!.steps.length - 1), goals: Array.isArray(r.goals) ? r.goals : [] } as RunState;
+      const hints = isObj(r.hints) ? Object.fromEntries(Object.entries(r.hints).filter(([, h]) => h === 'open' || h === 'closed')) as RunState['hints'] : {};
+      out[n] = {
+        ...NEW_RUN, ...r,
+        step: Math.min(Math.max(0, r.step), LEVEL_DEFS[n]!.steps.length - 1),
+        goals: Array.isArray(r.goals) ? r.goals : [],
+        answers: isObj(r.answers) ? r.answers : {},
+        firstTry: isObj(r.firstTry) ? r.firstTry : {},
+        hints,
+        shown: Array.isArray(r.shown) ? r.shown.filter((x): x is string => typeof x === 'string') : [],
+      } as RunState;
     }
     return out;
+  } catch {
+    return {};
+  }
+}
+
+function read(): Record<number, RunState> {
+  try {
+    return parseRuns(window.localStorage.getItem(KEY));
   } catch {
     return {};
   }
@@ -33,6 +54,8 @@ interface LevelRunsState {
   runs: Record<number, RunState>;
   reach: (n: number, goal: string) => void;
   answer: (n: number, q: number, choice: number) => void;
+  toggleHint: (n: number, q: number) => void;
+  showAnswer: (n: number, q: number) => void;
   /** Moves on; returns true when this finished the level. */
   next: (n: number) => boolean;
   back: (n: number) => void;
@@ -56,6 +79,8 @@ export const useLevelRuns = create<LevelRunsState>((set, get) => {
     runs: typeof window === 'undefined' ? {} : read(),
     reach: (n, goal) => update(n, (s) => reach(LEVEL_DEFS[n]!, s, goal)),
     answer: (n, q, c) => update(n, (s) => answer(LEVEL_DEFS[n]!, s, q, c)),
+    toggleHint: (n, q) => update(n, (s) => toggleHint(LEVEL_DEFS[n]!, s, q)),
+    showAnswer: (n, q) => update(n, (s) => showAnswer(LEVEL_DEFS[n]!, s, q)),
     next: (n) => {
       update(n, (s) => advance(LEVEL_DEFS[n]!, s));
       const done = runOf(get().runs, n).finished;
