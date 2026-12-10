@@ -1,3 +1,4 @@
+import type { Channel } from '../sim/config';
 import type { EdgeId } from '../sim/graph';
 import type { MachineId, RunState, Zone } from '../sim/types';
 import type { StatusLevel } from '../ui/components/status';
@@ -19,6 +20,8 @@ export interface MachineVisual {
   vibration: number;
   /** The machine's own active fault type from the simulator ('' if none); drives fault-specific visuals such as cavitation bubbles or leak puffs. */
   ownFault?: string;
+  /** Each channel's reading divided by its nominal value (1 = nominal; NaN while a sensor drops out). Drives X-ray levels. */
+  ratio?: Partial<Record<Channel, number>>;
 }
 
 export type MachineVisuals = Record<MachineId, MachineVisual>;

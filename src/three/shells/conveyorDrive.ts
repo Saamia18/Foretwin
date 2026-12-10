@@ -39,6 +39,5 @@ export function buildConveyorDrive(): Shell {
       gear: { geo: gear(GEARS.gear, -0.25), mat: 'metal', pivot: [BOX.x, AXIS_Y, GEAR_Z], xrayOnly: true },
     },
     puck: [BOX.x, BOX.h + 0.07, 0.18],
-    xrayGlass: true,
   };
 }

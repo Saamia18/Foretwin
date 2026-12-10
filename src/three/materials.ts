@@ -41,6 +41,14 @@ export function sharedMaterials() {
   return shared;
 }
 
+let xrayGlass: MeshStandardMaterial | null = null;
+
+/** The one translucent shell material for the x-rayed machine (only one machine is x-rayed at a time); its opacity fades in. */
+export function xrayGlassMaterial(): MeshStandardMaterial {
+  xrayGlass ??= glass(0.22);
+  return xrayGlass;
+}
+
 /** Per-machine instances for materials the next step tints (product warming, frost, cartons). */
 export function ownMaterials() {
   return {

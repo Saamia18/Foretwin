@@ -19,6 +19,7 @@ import { FrameloopManager, desiredFrameloop, useReducedMotion } from './hooks';
 import { Lights } from './Lights';
 import { ProcessSystem } from './process/ProcessSystem';
 import { conveyorEmitter } from './process/emitters';
+import { XrayLayer } from './xray/XrayLayer';
 import { fillerEmitter } from './process/fillerEmitter';
 import { prepEmitter } from './process/prepEmitter';
 import { finishEmitter } from './process/finishEmitter';
@@ -102,6 +103,7 @@ export default function FactoryScene({ machines, edges, plant, onReady, classNam
         {MACHINE_IDS.map((id) => (
           <Machine key={id} id={id} machines={machinesRef} edges={edgesRef} plant={plantRef} motion={motionRef} reduced={reduced} />
         ))}
+        <XrayLayer machines={machinesRef} edges={edgesRef} motion={motionRef} reduced={reduced} />
         <Pucks machines={machinesRef} reduced={reduced} />
         <Pipes />
         <Conveyor machines={machinesRef} belt={beltRef} reduced={reduced} />

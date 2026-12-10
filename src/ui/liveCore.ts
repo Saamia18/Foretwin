@@ -117,6 +117,7 @@ export function toSceneData(step: FactoryStep, alerts?: Partial<Record<MachineId
       heat: clamp01((s.temp - spec.temp.nominal) / (spec.temp.limit - spec.temp.nominal)),
       vibration: clamp01((s.vib - spec.vib.nominal) / (spec.vib.limit - spec.vib.nominal)),
       ownFault: own,
+      ratio: { temp: s.temp / spec.temp.nominal, vib: s.vib / spec.vib.nominal, press: s.press / spec.press.nominal, energy: s.energy / spec.energy.nominal },
     };
   }
   for (const id of MACHINE_IDS) if (!machines[id]) throw new Error(`toSceneData: no sample for ${id}`);

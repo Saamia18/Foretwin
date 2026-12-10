@@ -18,7 +18,7 @@ export interface KeyedPart {
   /** Group position in the machine's local frame; the geometry is built around this pivot. */
   pivot: Vec3;
   castShadow?: boolean;
-  /** Only drawn while X-ray is on (gearbox internals). */
+  /** Only drawn while this machine is x-rayed (gearbox internals); keeps its own material. */
   xrayOnly?: boolean;
 }
 
@@ -31,8 +31,6 @@ export interface Shell {
   puck: Vec3;
   /** Liquid that follows a buffer level: keyed part (unit height, base at pivot), full height, and the feeding edge. */
   level?: { key: string; height: number; edge: 'in' | 'out' };
-  /** X-ray turns the body into glass (mixer tank, gearbox casing). */
-  xrayGlass?: boolean;
   /** Filling stations (filler) or capping heads (capper), for tests and the next step. */
   stations?: number;
 }

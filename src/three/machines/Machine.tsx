@@ -9,7 +9,7 @@ import { PlaneGeometry, type Group, type MeshBasicMaterial } from 'three';
 import { MACHINES } from '../../sim/config';
 import { inboundMaterial, outboundMaterial } from '../../sim/graph';
 import type { MachineId } from '../../sim/types';
-import { glass, ownMaterials, resolveMaterial } from '../materials';
+import { ownMaterials, resolveMaterial, xrayGlassMaterial } from '../materials';
 import { MACHINES_LAYOUT } from '../plantLayout';
 import { useSceneStore } from '../sceneStore';
 import { shellFor, type MatKey } from '../shells';
@@ -19,7 +19,6 @@ import { ANIMATORS } from './animators';
 import { useMachineFx } from './useMachineFx';
 
 const ringGeo = new PlaneGeometry(1, 1);
-let xrayGlass: ReturnType<typeof glass> | null = null;
 
 /** Soft status glow ring on the slab around a machine. */
 function GlowRing({ size, material }: { size: number; material: MeshBasicMaterial }) {
@@ -27,6 +26,8 @@ function GlowRing({ size, material }: { size: number; material: MeshBasicMateria
 }
 
 const NO_SHADOW: ReadonlySet<MatKey> = new Set(['glass', 'product']);
+/** Shell materials that turn translucent under X-ray; process materials (product, frost, labels...) stay. */
+const XRAY_SHELL: ReadonlySet<MatKey> = new Set(['body', 'ivory', 'sand', 'sandDeep', 'accent', 'dark', 'metal']);
 
 export interface MachineProps {
   id: MachineId;
@@ -41,13 +42,13 @@ export function Machine({ id, machines, edges, plant, motion, reduced }: Machine
   const shell = shellFor(MACHINES[id].type);
   const fx = useMachineFx(id, machines, reduced);
   const own = useMemo(ownMaterials, []);
-  const xray = useSceneStore((s) => s.xray);
+  // X-ray applies to the selected machine only; this re-renders when that changes, never per frame.
+  const xray = useSceneStore((s) => s.xray && s.selected === id);
   const keyed = useRef<Record<string, Group | null>>({});
   const mem = useRef<Record<string, number>>({});
   const animate = ANIMATORS[MACHINES[id].type];
   const slot = MACHINES_LAYOUT[id];
-  xrayGlass ??= glass(0.22);
-  const body = xray && shell.xrayGlass ? xrayGlass : fx.body;
+  const mat = (k: MatKey) => (xray && XRAY_SHELL.has(k) ? xrayGlassMaterial() : resolveMaterial(k, fx.body, own));
   const levelEdge = shell.level ? (shell.level.edge === 'in' ? inboundMaterial(id) : outboundMaterial(id))?.id : undefined;
 
   useFrame((state, dt) => {
@@ -87,10 +88,10 @@ export function Machine({ id, machines, edges, plant, motion, reduced }: Machine
         <mesh
           key={k}
           geometry={geo}
-          material={resolveMaterial(k, body, own)}
-          castShadow={!NO_SHADOW.has(k) && !(k === 'body' && body !== fx.body)}
+          material={mat(k)}
+          castShadow={!NO_SHADOW.has(k) && !(xray && XRAY_SHELL.has(k))}
           receiveShadow={k !== 'glass'}
-          renderOrder={k === 'glass' || body !== fx.body ? 3 : 0}
+          renderOrder={k === 'glass' || (xray && XRAY_SHELL.has(k)) ? 3 : 0}
         />
       ))}
       {Object.entries(shell.keyed).map(([k, p]) =>
@@ -102,7 +103,13 @@ export function Machine({ id, machines, edges, plant, motion, reduced }: Machine
               keyed.current[k] = g;
             }}
           >
-            <mesh geometry={p.geo} material={resolveMaterial(p.mat, body, own)} castShadow={!!p.castShadow} receiveShadow={p.mat !== 'glass'} />
+            <mesh
+              geometry={p.geo}
+              material={p.xrayOnly ? resolveMaterial(p.mat, fx.body, own) : mat(p.mat)}
+              castShadow={!!p.castShadow && !xray}
+              receiveShadow={p.mat !== 'glass'}
+              renderOrder={xray && XRAY_SHELL.has(p.mat) && !p.xrayOnly ? 3 : 0}
+            />
           </group>
         ),
       )}

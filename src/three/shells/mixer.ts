@@ -92,6 +92,5 @@ export function buildMixer(): Shell {
     },
     puck: [0.26, plateY + 0.06, 0.2],
     level: { key: 'liquid', height: w.y1 - floorY - 0.05, edge: 'out' },
-    xrayGlass: true,
   };
 }

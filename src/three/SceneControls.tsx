@@ -9,7 +9,7 @@ const VIEWS: Array<{ view: ViewName; label: string; short: string }> = [
   ...(Object.keys(ZONE_VIEWS) as ZoneView[]).map((v) => ({ view: v, label: ZONE_VIEWS[v].label, short: ZONE_VIEWS[v].label.slice(0, 4) })),
 ];
 
-/** Overlay controls: X-ray (gearbox casing, mixer tank) and the view selector (overview and the three zones). */
+/** Overlay controls: X-ray (the selected machine's internals) and the view selector (overview and the three zones). */
 export function SceneControls({ className, reduced = false }: { className?: string; reduced?: boolean }) {
   const following = useSceneStore((s) => s.following);
   const xray = useSceneStore((s) => s.xray);
