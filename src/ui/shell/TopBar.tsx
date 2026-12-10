@@ -7,15 +7,14 @@ import { useShell } from '../shellStore';
 import { startDemo, stopDemo } from '../../demo/browserRunner';
 import { Wordmark } from './Logo';
 import { NavPills } from './NavPills';
-import { SimulatedPill } from './SimulatedPill';
 import { SoundControls } from './SoundControls';
 import { startTour } from '../tour/tourStore';
 
 /**
  * Layout by width:
- *  phone (<640):      logo | actions, then the simulated pill on its own row; nav is the bottom tab bar
- *  640 to 1279:       logo | pill | actions, then nav pills on a second row
- *  1280 and wider:    logo | nav | pill | actions on one row
+ *  phone (<640):      logo | actions on one row; nav is the bottom tab bar
+ *  640 to 1279:       logo | actions, then nav pills on a second row
+ *  1280 and wider:    logo | nav | actions on one row
  * The header height is published as --header-h for sticky panes.
  */
 export function TopBar({ route }: { route: Route }) {
@@ -42,10 +41,7 @@ export function TopBar({ route }: { route: Route }) {
           route={route}
           className="order-4 hidden min-w-0 basis-full sm:block xl:order-2 xl:flex xl:flex-1 xl:basis-auto xl:justify-center"
         />
-        <div data-tour="simulated" className="order-5 basis-full sm:order-2 sm:ml-auto sm:basis-auto xl:order-3 xl:ml-0">
-          <SimulatedPill />
-        </div>
-        <div className="order-2 ml-auto flex items-center gap-2 sm:order-3 sm:ml-0 xl:order-4">
+        <div className="order-2 ml-auto flex items-center gap-2 sm:order-3 xl:order-4">
           <Tooltip content={demoMode ? 'Stop the guided demo' : 'Hands-free 60-second tour of the live twin'} side="bottom">
             <Button
               variant={demoMode ? 'primary' : 'secondary'}

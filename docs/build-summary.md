@@ -95,7 +95,7 @@ External check (metrics.json `external`), label "small-sample check on real data
 ## 5. Honesty audit
 
 - "game", "boss", "XP" in src, index.html, public, docs: 0 hits in UI text (only the test that forbids them, src/learn/learn.test.ts:35).
-- "All data is simulated" pill: src/ui/shell/SimulatedPill.tsx in TopBar on every route (seen on desktop and phone Twin screenshots).
+- "All data is simulated" top-bar pill: removed on 2026-12-10 at the owner's request (CLAUDE.md rule 1 updated). The statements below remain.
 - Other simulated statements: About (limitations, pipeline), Energy page intro, Lab compare panel, Model method card, Model external section ("Everything above this line is simulated"), Alarm timeline, Machine detail fault line, Sim controls export label, telemetry file header and file name, Demo closing card, Learn levels 1 and 2, Shift view and result.
 - Hard-coded numbers in UI that are not metrics: level 2 target "91 % reduction" and noise "8 % of nominal" (task parameters); badge "Steady line" at 85 % output; level 6 "slow = line speed 70 %"; level 2 RMSE task; illustrative tariff in src/sim/config.ts (TARIFF). No model metric found hard-coded; Model page, Demo closing card and About read metrics.json or describe method only.
 - Claims to watch: src/learn/levels/level4.ts:6 says "a real simulated chiller leak" and level6.ts:11 "a real seeded run" (wording could be heard as real data); level4 "for hours before it failed" is not checked against the level's run here. Model beats baseline on event recall (0.55 vs 0.45) and lead time, but not on window F1 (0.21 vs 0.25) or false alarms (2.28/day vs 0); do not say "beats the baseline" without that split.
@@ -108,7 +108,6 @@ External check (metrics.json `external`), label "small-sample check on real data
 - Model vs "baseline to beat": mixed (see section 5). Window precision/recall are low (0.33 / 0.16).
 - External check precision is about 5 % on real data because of seasonal drift.
 - Screenshots at both sizes with two refinement passes: done for X-ray work only in this pass; other routes not re-checked.
-- Phone (390 px): the scene's view picker is clipped on the left (Overview chip partly off screen).
 - Test on a real phone: not done.
 - docs/build-summary.md: this file (earlier attempt was interrupted).
 
@@ -123,4 +122,4 @@ External check (metrics.json `external`), label "small-sample check on real data
 7. Asked about real-world accuracy: point to the External check limits (5 % precision, seasonal drift, four failures) and the simulated pill.
 8. Model page shows "Model not trained yet": public/models/*.json are committed; check `git status` and rebuild; run `npm run ml` only if files are missing (needs Python env).
 9. Demo Mode and coach tour clash or a step misses its target: press Stop on the caption bar and drive the scenario chips by hand.
-10. Phone layout clipping in the scene controls: present on desktop; if on phone, use the bottom tabs and the side panel controls.
+10. Asked why there is no "simulated" badge on screen: it was removed on request; point to the About limitations, Model page caveats and the export file header.

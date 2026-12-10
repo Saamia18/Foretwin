@@ -10,10 +10,9 @@ export interface TourStep {
 }
 
 export const TOUR_STEPS: readonly TourStep[] = [
-  { target: 'simulated', title: 'Simulated data', body: 'Everything in Foretwin comes from a seeded simulator of a bottling plant, not real sensors.' },
   { target: 'nav', title: 'Pages', body: 'Move between the live twin, training mode, energy, the What-If Lab, the model report and About.' },
   // Live twin
-  { target: 'scene', title: 'The 3D plant', body: 'Nine machines, animated from simulator state: speeds, liquid levels and bottle queues. Drag to orbit.' },
+  { target: 'scene', title: 'The 3D plant', body: 'Nine machines, animated from a seeded simulator (not real sensors): speeds, liquid levels and bottle queues. Drag to orbit.' },
   { target: 'sim-controls', title: 'Run controls', body: 'Pause, change the speed, and export the telemetry as CSV or JSON.' },
   { target: 'scenarios', title: 'Scenarios', body: 'Start a named run, such as a sudden filler seizure or a gradual chiller leak.' },
   { target: 'machines', title: 'Machines', body: 'Each machine\'s run state and alert level, in words and icons. Select one for detail.' },
