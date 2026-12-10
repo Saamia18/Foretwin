@@ -20,7 +20,7 @@ The 3D diorama of the bottling plant (react-three-fiber). Matte clay look, proce
 - `Bottles.tsx`: instanced glass, product, caps (after the capper) and labels (after the labeller).
 
 ## URL parameters
-`#/?view=<M1..M9|top|overview|prep|line|utilities>`, `&demo=states` (a frozen filler failure), `&xray` (X-ray of the selected machine: its shell turns translucent and the internals from `xray/defs.ts` show), and `?fps#/` for the frame-rate and draw-call overlay.
+`#/?view=<M1..M9|top|overview|prep|line|utilities>`, `&demo=states` (a frozen filler failure), `&xray` (X-ray of the selected machine: its shell turns translucent and the internals from `xray/defs.ts` show; `&xray=all` x-rays every machine, as does the "All" button), and `?fps#/` for the frame-rate and draw-call overlay.
 
 ## Budget
 About 140 draw calls including the shadow pass (measured with `?fps`); the limit is 180.

@@ -81,3 +81,16 @@ describe('X-ray follows the camera', () => {
     expect(useSceneStore.getState().selected).toBe('M9');
   });
 });
+
+describe('X-ray all', () => {
+  it('switches between the selected machine and every machine', async () => {
+    const { useSceneStore } = await import('../sceneStore');
+    const s = useSceneStore.getState();
+    s.setXray(true);
+    s.setXrayAll(true);
+    expect(useSceneStore.getState().xrayAll).toBe(true);
+    s.setXrayAll(false);
+    expect(useSceneStore.getState().xrayAll).toBe(false);
+    s.setXray(false);
+  });
+});

@@ -42,8 +42,8 @@ export function Machine({ id, machines, edges, plant, motion, reduced }: Machine
   const shell = shellFor(MACHINES[id].type);
   const fx = useMachineFx(id, machines, reduced);
   const own = useMemo(ownMaterials, []);
-  // X-ray applies to the selected machine only; this re-renders when that changes, never per frame.
-  const xray = useSceneStore((s) => s.xray && s.selected === id);
+  // X-ray applies to the selected machine (or all of them); this re-renders when that changes, never per frame.
+  const xray = useSceneStore((s) => s.xray && (s.xrayAll || s.selected === id));
   const keyed = useRef<Record<string, Group | null>>({});
   const mem = useRef<Record<string, number>>({});
   const animate = ANIMATORS[MACHINES[id].type];

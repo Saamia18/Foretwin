@@ -1,13 +1,14 @@
 /**
- * X-ray internals of the selected machine only (one machine mounted at a time, so the draw-call
- * budget holds). Keyed by machine id, so changing the selection unmounts one set and mounts the
- * next. Everything per frame is read from refs; no React state changes while it runs.
+ * X-ray internals of the selected machine, or of every machine in "All" mode. Keyed by machine id,
+ * so changing the selection unmounts one set and mounts the next, and switching to or from "All"
+ * keeps the machines that stay. Everything per frame is read from refs; no React state changes
+ * while it runs.
  */
 import { useEffect, useMemo, useRef, type MutableRefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Color, MeshBasicMaterial, MeshStandardMaterial, TorusGeometry, type Group, type Mesh } from 'three';
 import { MACHINES } from '../../sim/config';
-import type { MachineId } from '../../sim/types';
+import { MACHINE_IDS, type MachineId } from '../../sim/types';
 import { dampFactor } from '../fly';
 import { clay, xrayGlassMaterial } from '../materials';
 import { CLAY, PROCESS, statusHex } from '../palette';
@@ -32,8 +33,28 @@ interface Props {
 
 export function XrayLayer(props: Props) {
   const on = useSceneStore((s) => s.xray);
+  const all = useSceneStore((s) => s.xrayAll);
   const id = useSceneStore((s) => s.selected);
-  return on ? <XrayInternals key={id} id={id} {...props} /> : null;
+  if (!on) return null;
+  return (
+    <>
+      <ShellFade key={all ? 'all' : id} reduced={props.reduced} />
+      {(all ? MACHINE_IDS : [id]).map((m) => (
+        <XrayInternals key={m} id={m} {...props} />
+      ))}
+    </>
+  );
+}
+
+/** Fades the shared X-ray shell glass to translucent over about 0.3 s (instantly under reduced motion). */
+function ShellFade({ reduced }: { reduced: boolean }) {
+  const fade = useRef(XRAY_FADE_FROM);
+  useFrame((_, rawDt) => {
+    const dt = Math.min(rawDt, 0.1);
+    fade.current = reduced ? XRAY_OPACITY : fade.current + (XRAY_OPACITY - fade.current) * dampFactor(XRAY_FADE_RATE, dt);
+    xrayGlassMaterial().opacity = fade.current;
+  });
+  return null;
 }
 
 function XrayInternals({ id, machines, edges, motion, reduced }: Props & { id: MachineId }) {
@@ -62,13 +83,8 @@ function XrayInternals({ id, machines, edges, motion, reduced }: Props & { id: M
   const groups = useRef<Array<Group | null>>([]);
   const marks = useRef<Array<Mesh | null>>([]);
   const fills = useRef<number[]>(def.parts.map(() => 0.5));
-  const fade = useRef(XRAY_FADE_FROM);
 
-  useFrame((state, rawDt) => {
-    const dt = Math.min(rawDt, 0.1);
-    // The shell fades to translucent over about 0.3 s (instantly under reduced motion).
-    fade.current = reduced ? XRAY_OPACITY : fade.current + (XRAY_OPACITY - fade.current) * dampFactor(XRAY_FADE_RATE, dt);
-    xrayGlassMaterial().opacity = fade.current;
+  useFrame((state) => {
     const v = machines.current[id];
     const phase = motion.current[id].phase;
     const pulse = reduced ? 1 : 0.65 + 0.35 * Math.sin(state.clock.elapsedTime * 6);

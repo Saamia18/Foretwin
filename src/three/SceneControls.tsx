@@ -14,6 +14,7 @@ export function SceneControls({ className, reduced = false }: { className?: stri
   const following = useSceneStore((s) => s.following);
   const xray = useSceneStore((s) => s.xray);
   const selected = useSceneStore((s) => s.selected);
+  const xrayAll = useSceneStore((s) => s.xrayAll);
   const setXray = useSceneStore((s) => s.setXray);
   const view = useSceneStore((s) => s.view);
   return (
@@ -54,7 +55,24 @@ export function SceneControls({ className, reduced = false }: { className?: stri
         <span className="sr-only sm:hidden">{following ? 'Stop following' : 'Follow the bottle'}</span>
       </button>
       <div className="flex h-9 items-center rounded-pill border border-line bg-panel/90 px-3 shadow-soft backdrop-blur-sm">
-        <Toggle label={`X-ray ${selected}`} checked={xray} onChange={setXray} className="gap-2.5 whitespace-nowrap" />
+        {/* Which machine is x-rayed; phones show just "X-ray" to keep the row on screen. */}
+        <span aria-hidden className="mr-2.5 whitespace-nowrap text-sm font-medium text-ink">
+          X-ray<span className="hidden sm:inline">{xray && xrayAll ? ' all' : ` ${selected}`}</span>
+        </span>
+        <Toggle label={xray && xrayAll ? 'X-ray all machines' : `X-ray ${selected}`} hideLabel checked={xray} onChange={setXray} />
+        {xray && (
+          <button
+            type="button"
+            onClick={() => useSceneStore.getState().setXrayAll(!xrayAll)}
+            aria-pressed={xrayAll}
+            title={xrayAll ? 'X-ray only the selected machine' : 'X-ray every machine at once'}
+            className={`ml-2.5 rounded-pill border px-2.5 py-0.5 text-xs font-medium transition duration-200 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink ${
+              xrayAll ? 'border-ink bg-ink text-panel' : 'border-line bg-inset text-ink hover:bg-panel'
+            }`}
+          >
+            All
+          </button>
+        )}
       </div>
     </div>
   );

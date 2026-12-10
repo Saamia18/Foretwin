@@ -18,6 +18,11 @@ export function initialXray(): boolean {
   return hashParams().has('xray');
 }
 
+/** "&xray=all" x-rays every machine at once instead of only the selected one. */
+export function initialXrayAll(): boolean {
+  return hashParams().get('xray') === 'all';
+}
+
 export function demoMode(): string | null {
   return hashParams().get('demo');
 }

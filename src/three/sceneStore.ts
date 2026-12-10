@@ -1,6 +1,6 @@
 /** Camera view and X-ray state shared by the scene, minimap and controls. */
 import { create } from 'zustand';
-import { initialView, initialXray } from './params';
+import { initialView, initialXray, initialXrayAll } from './params';
 import { MACHINE_IDS, type MachineId } from '../sim/types';
 import type { ViewName } from './types';
 
@@ -17,6 +17,9 @@ interface SceneState {
   stopFollow: () => void;
   focus: (view: ViewName, opts?: { instant?: boolean }) => void;
   setXray: (on: boolean) => void;
+  /** X-ray every machine at once (otherwise only the selected one). */
+  xrayAll: boolean;
+  setXrayAll: (on: boolean) => void;
   /** Machine shown in the side panel's detail card. */
   selected: MachineId;
   /** Machine whose action card is open over the scene, if any. */
@@ -41,6 +44,8 @@ export const useSceneStore = create<SceneState>((set, get) => ({
   focus: (view, opts) =>
     set({ view, following: false, flyId: get().flyId + 1, instant: opts?.instant ?? false, ...(isMachine(view) ? { selected: view } : {}) }),
   setXray: (xray) => set({ xray }),
+  xrayAll: initialXrayAll(),
+  setXrayAll: (xrayAll) => set({ xrayAll }),
   selected: ((v) => (isMachine(v) ? v : 'M4'))(initialView()),
   card: null,
   select: (id, opts) => {
