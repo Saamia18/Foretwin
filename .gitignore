@@ -9,3 +9,4 @@ __pycache__
 .DS_Store
 ml/out/*
 !ml/out/parity.json
+ml/external/
