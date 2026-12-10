@@ -13,6 +13,7 @@ const VIEWS: Array<{ view: ViewName; label: string; short: string }> = [
 export function SceneControls({ className, reduced = false }: { className?: string; reduced?: boolean }) {
   const following = useSceneStore((s) => s.following);
   const xray = useSceneStore((s) => s.xray);
+  const selected = useSceneStore((s) => s.selected);
   const setXray = useSceneStore((s) => s.setXray);
   const view = useSceneStore((s) => s.view);
   return (
@@ -53,7 +54,7 @@ export function SceneControls({ className, reduced = false }: { className?: stri
         <span className="sr-only sm:hidden">{following ? 'Stop following' : 'Follow the bottle'}</span>
       </button>
       <div className="flex h-9 items-center rounded-pill border border-line bg-panel/90 px-3 shadow-soft backdrop-blur-sm">
-        <Toggle label="X-ray" checked={xray} onChange={setXray} className="gap-2.5 whitespace-nowrap" />
+        <Toggle label={`X-ray ${selected}`} checked={xray} onChange={setXray} className="gap-2.5 whitespace-nowrap" />
       </div>
     </div>
   );

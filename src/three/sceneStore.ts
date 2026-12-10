@@ -1,7 +1,7 @@
 /** Camera view and X-ray state shared by the scene, minimap and controls. */
 import { create } from 'zustand';
 import { initialView, initialXray } from './params';
-import type { MachineId } from '../sim/types';
+import { MACHINE_IDS, type MachineId } from '../sim/types';
 import type { ViewName } from './types';
 
 interface SceneState {
@@ -26,6 +26,8 @@ interface SceneState {
   closeCard: () => void;
 }
 
+const isMachine = (v: ViewName): v is MachineId => (MACHINE_IDS as readonly string[]).includes(v);
+
 export const useSceneStore = create<SceneState>((set, get) => ({
   view: initialView(),
   flyId: 0,
@@ -35,9 +37,11 @@ export const useSceneStore = create<SceneState>((set, get) => ({
   startFollow: () => set({ following: true }),
   // Hands back to the line view at the end (or when stopped).
   stopFollow: () => set({ following: false, view: 'line', flyId: get().flyId + 1, instant: false }),
-  focus: (view, opts) => set({ view, following: false, flyId: get().flyId + 1, instant: opts?.instant ?? false }),
+  // Flying to a machine also selects it, so the side panel and X-ray follow the camera.
+  focus: (view, opts) =>
+    set({ view, following: false, flyId: get().flyId + 1, instant: opts?.instant ?? false, ...(isMachine(view) ? { selected: view } : {}) }),
   setXray: (xray) => set({ xray }),
-  selected: 'M4',
+  selected: ((v) => (isMachine(v) ? v : 'M4'))(initialView()),
   card: null,
   select: (id, opts) => {
     set({ selected: id, ...(opts?.card ? { card: id } : {}) });

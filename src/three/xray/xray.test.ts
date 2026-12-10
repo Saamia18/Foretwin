@@ -71,3 +71,13 @@ describe('X-ray drives', () => {
     expect(indicatorOn({ state: 'blocked', at: [0, 0, 0] }, visual({ runState: 'starved' }))).toBe(false);
   });
 });
+
+describe('X-ray follows the camera', () => {
+  it('flying to a machine selects it, so the X-ray switches to that machine', async () => {
+    const { useSceneStore } = await import('../sceneStore');
+    useSceneStore.getState().focus('M9');
+    expect(useSceneStore.getState().selected).toBe('M9');
+    useSceneStore.getState().focus('line');
+    expect(useSceneStore.getState().selected).toBe('M9');
+  });
+});
