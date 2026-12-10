@@ -37,13 +37,13 @@ export const LEVEL_4: LevelDef = {
           q: 'Why could this failure be anticipated?',
           options: ['It was a gradual fault: temperature and pressure drifted for hours before the stop', 'Chillers always fail at the same time of day', 'Every fault gives an early warning', 'The fixed alarm fired hours early'],
           answer: 0,
-          explain: 'A refrigerant leak builds gradually, so the trend carries a warning. Sudden faults stop the machine within a few samples and cannot be predicted this way.',
+          explain: 'A refrigerant leak builds gradually, so the trend carries a warning. Sudden faults stop the machine abruptly and cannot be predicted this way.',
         },
         {
           q: 'In this run, what did the fixed temperature alarm do before the chiller failed?',
           options: ['It fired well before the failure', 'Its limit was not reached before the chiller failed', 'It fired at the moment of failure', 'There is no fixed alarm on the chiller'],
           answer: 1,
-          explain: 'The smoothed temperature was still below the fixed limit when the chiller failed. The trend was visible long before any fixed limit was reached.',
+          explain: 'In this run, the smoothed temperature was still below the fixed limit when the chiller failed, while its upward trend was already visible at the decision point. This describes this one run only.',
         },
         {
           q: 'What does the risk model estimate?',
