@@ -21,6 +21,10 @@ export const GLOSSARY: Record<string, string> = {
   'gradual fault': 'A fault that builds over time, such as wear or a leak, so its trend can give warning.',
   'sudden fault': 'A fault that stops a machine within a few samples, such as a seized bearing or a jam. It gives no trend to predict from.',
   risk: 'The risk model\'s probability that the machine fails within the next 120 samples.',
+  'idle-running': 'Drawing much more power than a healthy machine would at that load while the load is clearly lower than in normal running, for example a mixer turning with nothing to mix.',
+  overload: 'Drawing much more power than healthy while the load is clearly higher than in normal running.',
+  'root cause': 'The machine whose fault started an incident. The others are affected through the plant: starved, blocked or cut off from a supply.',
+  cascade: 'One machine\'s stop spreading to others through buffers and supplies, until much of the line is down.',
 };
 
 export type GlossaryTerm = keyof typeof GLOSSARY;

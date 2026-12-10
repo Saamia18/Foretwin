@@ -79,13 +79,15 @@ describe('follow the product', () => {
 });
 
 describe('trail map', () => {
-  it('opens the levels in order 1, 2, 3, 4 and shows 5 and 6 as coming soon', () => {
-    expect(trailNodes([]).map((n) => n.status)).toEqual(['available', 'locked', 'locked', 'locked', 'soon', 'soon']);
-    expect(trailNodes([1]).map((n) => n.status)).toEqual(['done', 'available', 'locked', 'locked', 'soon', 'soon']);
-    expect(trailNodes([1, 2, 3]).map((n) => n.status)).toEqual(['done', 'done', 'done', 'available', 'soon', 'soon']);
+  it('opens all six levels strictly in order', () => {
+    expect(trailNodes([]).map((n) => n.status)).toEqual(['available', 'locked', 'locked', 'locked', 'locked', 'locked']);
+    expect(trailNodes([1]).map((n) => n.status)).toEqual(['done', 'available', 'locked', 'locked', 'locked', 'locked']);
+    expect(trailNodes([1, 2, 3, 4]).map((n) => n.status)).toEqual(['done', 'done', 'done', 'done', 'available', 'locked']);
+    expect(trailNodes([1, 2, 3, 4, 5]).map((n) => n.status)).toEqual(['done', 'done', 'done', 'done', 'done', 'available']);
+    expect(trailNodes([]).some((n) => n.status === 'soon')).toBe(false);
     expect(isOpen(3, [1])).toBe(false);
-    expect(isOpen(3, [1, 2])).toBe(true);
-    expect(isOpen(5, [1, 2, 3, 4])).toBe(false);
+    expect(isOpen(6, [1, 2, 3, 4])).toBe(false);
+    expect(isOpen(6, [1, 2, 3, 4, 5])).toBe(true);
     // A level already completed stays done even if an earlier one is not.
     expect(trailNodes([1, 3]).find((n) => n.n === 3)!.status).toBe('done');
   });

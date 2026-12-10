@@ -14,13 +14,15 @@ import { Level1Visual, WIDGETS_1 } from './level1/Level1';
 import { Level2Visual, WIDGETS_2 } from './level2/Level2';
 import { Level3Visual, WIDGETS_3 } from './level3/Level3';
 import { Level4Visual, WIDGETS_4 } from './level4/Level4';
+import { Level5Visual, WIDGETS_5 } from './level5/Level5';
+import { Level6Visual, WIDGETS_6 } from './level6/Level6';
 import { QuizStep } from './QuizStep';
 import { RichText } from './RichText';
 import { Robot, type Mood } from './Robot';
 
 export interface WidgetProps { n: number }
-const WIDGETS: Record<string, ComponentType<WidgetProps>> = { ...WIDGETS_1, ...WIDGETS_2, ...WIDGETS_3, ...WIDGETS_4 };
-const VISUALS: Record<number, ComponentType<{ step: Step | null }>> = { 1: Level1Visual, 2: Level2Visual, 3: Level3Visual, 4: Level4Visual };
+const WIDGETS: Record<string, ComponentType<WidgetProps>> = { ...WIDGETS_1, ...WIDGETS_2, ...WIDGETS_3, ...WIDGETS_4, ...WIDGETS_5, ...WIDGETS_6 };
+const VISUALS: Record<number, ComponentType<{ step: Step | null }>> = { 1: Level1Visual, 2: Level2Visual, 3: Level3Visual, 4: Level4Visual, 5: Level5Visual, 6: Level6Visual };
 
 function moodFor(step: Step | null, ready: boolean, answers: Record<string, number>, stepIdx: number): Mood {
   if (!step) return 'happy';
