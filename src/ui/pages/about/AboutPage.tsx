@@ -1,6 +1,5 @@
 import { ExternalLink } from 'lucide-react';
 import { doiUrl, REFERENCES } from '../../../content/references';
-import { GUIDE, PROJECT, TEAM } from '../../../content/team';
 import { PlantModel } from './PlantModel';
 import { Bullets, Section } from './Section';
 
@@ -10,7 +9,6 @@ const CONTENTS = [
   ['plant', 'The plant model'],
   ['predictable', 'What can and cannot be predicted'],
   ['limits', 'Assumptions and limitations'],
-  ['team', 'Team'],
   ['references', 'References'],
 ] as const;
 
@@ -28,7 +26,7 @@ export function AboutPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-6">
       <header>
-        <p className="text-xs uppercase tracking-wide text-muted">{PROJECT.course} · {PROJECT.department}</p>
+        <p className="text-xs uppercase tracking-wide text-muted">Mini project BAD586 · Department of Artificial Intelligence and Data Science</p>
         <h1 className="mt-1 text-[28px] leading-tight text-ink">About Foretwin</h1>
         <p className="mt-2 text-sm text-muted">
           A browser-based digital twin of a simplified bottling plant, fed by simulated sensor data, with anomaly detection,
@@ -92,18 +90,6 @@ export function AboutPage() {
           'Integration with real sensors is future work.',
           'Augmented reality is optional and out of scope.',
         ]} />
-      </Section>
-
-      <Section id="team" title="Team">
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {TEAM.map((m) => (
-            <li key={m.name} className="rounded-card border border-line bg-inset px-3 py-2">
-              {m.name}{m.role && <span className="block text-xs text-muted">{m.role}</span>}
-            </li>
-          ))}
-        </ul>
-        <p><span className="text-muted">Guide:</span> {GUIDE.name}, <span className="text-muted">{GUIDE.title}</span></p>
-        <p className="text-xs text-muted">{PROJECT.institution} · {PROJECT.year}</p>
       </Section>
 
       <Section id="references" title="References">
