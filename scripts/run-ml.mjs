@@ -18,6 +18,7 @@ const external = [
 const skab = [
   ['external features (SKAB)', node('scripts/gen-skab.ts')],
   ['external check (SKAB pump testbed)', py('skab_check.py')],
+  ['external check v2 (SKAB, per-file calibration)', py('skab_v2.py')],
 ];
 const chain = [
   ['data', node('scripts/gen-dataset.ts')],

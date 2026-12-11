@@ -42,7 +42,7 @@ for (const file of all) {
   for (const w of windows) out.push([id, file.split, w.end, csv.seconds[w.end]! - t0, start ?? '', w.label, w.preAnomaly ? 1 : 0, ...w.features.map(f)].join(','));
   files.push({
     file: id, split: file.split, order: file.order, description: file.folder === FREE ? 'Normal mode (anomaly-free)' : describe(file.folder, file.name),
-    rows: csv.seconds.length, skipped_rows: csv.skipped, duration_s: csv.seconds.at(-1)! - t0, anomaly_start_s: start,
+    rows: csv.seconds.length, skipped_rows: csv.skipped, duration_s: csv.seconds.at(-1)! - t0, anomaly_start_s: start, anomaly_start_row: first < 0 ? null : first,
     first_window_end_s: windows.length ? csv.seconds[windows[0]!.end]! - t0 : null,
     anomaly_rows: csv.anomaly ? csv.anomaly.filter((a) => a >= 0.5).length : 0,
     max_gap_s: gaps.length ? Math.max(...gaps) : null, gaps_over_1s: gaps.filter((g) => g > 1).length, windows: windows.length,

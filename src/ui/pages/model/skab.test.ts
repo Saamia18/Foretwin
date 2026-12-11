@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { delayText, isSkab } from './skab';
+import { delayText, isSkab, isSkabV2 } from './skab';
 
 describe('SKAB block helpers', () => {
   it('reads the SKAB block only when it has the expected shape', () => {
     expect(isSkab(undefined)).toBe(false);
     expect(isSkab({ test: {} })).toBe(false);
+    expect(isSkabV2({ test: { model: {}, baseline: {} }, files: [], limits: [], setup: {} })).toBe(true);
+    expect(isSkabV2(null)).toBe(false);
     expect(isSkab({ test: { model: {}, baseline: {} }, files: [], limits: [], setup: {} })).toBe(true);
   });
   it('describes detection delay in words, never as a lead time', () => {

@@ -45,6 +45,7 @@ export interface Metrics {
   external?: unknown;
   external_v2?: unknown;
   external_skab?: unknown;
+  external_skab_v2?: unknown;
   /** The first model's metrics, kept for comparison. */
   v1?: Metrics;
 }

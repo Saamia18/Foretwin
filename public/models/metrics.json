@@ -2737,5 +2737,204 @@
     "baseline_pre_alert_share": 0.019801980198019802
    }
   ]
+ },
+ "external_skab_v2": {
+  "name": "v2: per-file calibration",
+  "label": "v2 designed after seeing v1 (exploratory); 8 test files; lab testbed; not an accuracy claim",
+  "limits": [
+   "Designed after seeing v1's results, so this is exploratory. The design was fixed before the test files were scored, and they were scored once.",
+   "Each file's first 100 rows are used for calibration and not scored, so v2 scores fewer windows than v1.",
+   "Calibration assumes the start of each experiment is normal running."
+  ],
+  "setup": {
+   "calibration_rows": 100,
+   "calibration_rule": "K = 100: the largest round number below the earliest labelled anomaly start in the train and validation files (row 104); each feature as (x - median) / (1.4826 x MAD) over the windows wholly inside the first 100 rows of the same file (at least 9 windows; causal); only windows starting at or after row 100 are scored",
+   "fit": {
+    "files": 18,
+    "normal_windows": 3240
+   },
+   "validation": {
+    "files": 8,
+    "normal_windows": 661
+   },
+   "test": {
+    "files": 8,
+    "windows": 1556,
+    "anomaly_windows": 609,
+    "pre_anomaly_windows": 707
+   },
+   "model_rule": "IsolationForest(n_estimators=100, max_samples=256, random_state=42) on calibrated normal train windows; alert when score >= 0.4972 (99th percentile of calibrated normal validation windows)",
+   "baseline_rule": "calibrated window mean vib_acc1_mean > 149; vib_acc2_mean > 48.3; temp_motor_mean > 67.2; energy_current_mean outside [-13, 6.69]; pressure_mean outside [-10.1, 9.44] (limits: 0.5th / 99.5th percentile of calibrated normal train windows)",
+   "baseline_limits": {
+    "vib_acc1_mean": {
+     "high": 149.41820513453226
+    },
+    "vib_acc2_mean": {
+     "high": 48.297813693463084
+    },
+    "temp_motor_mean": {
+     "high": 67.15107680114555
+    },
+    "energy_current_mean": {
+     "low": -13.025053476906063,
+     "high": 6.689945725136864
+    },
+    "pressure_mean": {
+     "low": -10.117361392148934,
+     "high": 9.44287063267234
+    }
+   },
+   "persistence": 3,
+   "false_alarm_rule": "alert episodes starting in scored windows that end before the labelled anomaly, per hour from the first scored window end to the anomaly start"
+  },
+  "test": {
+   "model": {
+    "precision": 0.4339622641509434,
+    "recall": 0.03776683087027915,
+    "f1": 0.06948640483383686,
+    "confusion": {
+     "tp": 23,
+     "fp": 30,
+     "fn": 586,
+     "tn": 917
+    },
+    "false_alarms_per_hour": 0.0,
+    "false_alarm_episodes": 0,
+    "normal_hours": 1.0283333333333333
+   },
+   "baseline": {
+    "precision": 0.46107784431137727,
+    "recall": 0.12643678160919541,
+    "f1": 0.1984536082474227,
+    "confusion": {
+     "tp": 77,
+     "fp": 90,
+     "fn": 532,
+     "tn": 857
+    },
+    "false_alarms_per_hour": 9.724473257698541,
+    "false_alarm_episodes": 10,
+    "normal_hours": 1.0283333333333333
+   }
+  },
+  "files": [
+   {
+    "file": "other/12",
+    "description": "Draining water from the tank until cavitation",
+    "anomaly_start_s": 600,
+    "duration_s": 1203,
+    "windows": 178,
+    "anomaly_windows": 62,
+    "model": {
+     "delay_s": 107.0,
+     "alerting_at_start": false
+    },
+    "model_pre_alert_share": 0.0,
+    "baseline": null,
+    "baseline_pre_alert_share": 0.0
+   },
+   {
+    "file": "other/4",
+    "description": "Simulation of fluid leaks and fluid additions",
+    "anomaly_start_s": 840,
+    "duration_s": 1256,
+    "windows": 207,
+    "anomaly_windows": 79,
+    "model": null,
+    "model_pre_alert_share": 0.0,
+    "baseline": {
+     "delay_s": 30.0,
+     "alerting_at_start": false
+    },
+    "baseline_pre_alert_share": 0.1171875
+   },
+   {
+    "file": "other/8",
+    "description": "Dirac delta function behavior of rotor imbalance",
+    "anomaly_start_s": 601,
+    "duration_s": 1202,
+    "windows": 198,
+    "anomaly_windows": 81,
+    "model": {
+     "delay_s": 12.0,
+     "alerting_at_start": false
+    },
+    "model_pre_alert_share": 0.0,
+    "baseline": {
+     "delay_s": 431.0,
+     "alerting_at_start": false
+    },
+    "baseline_pre_alert_share": 0.0
+   },
+   {
+    "file": "valve1/1",
+    "description": "Closing the valve at the flow inlet to the pump.",
+    "anomaly_start_s": 600,
+    "duration_s": 1200,
+    "windows": 198,
+    "anomaly_windows": 80,
+    "model": null,
+    "model_pre_alert_share": 0.0,
+    "baseline": {
+     "delay_s": 185.0,
+     "alerting_at_start": false
+    },
+    "baseline_pre_alert_share": 0.04819277108433735
+   },
+   {
+    "file": "valve1/13",
+    "description": "Closing the valve at the flow inlet to the pump.",
+    "anomaly_start_s": 600,
+    "duration_s": 1199,
+    "windows": 197,
+    "anomaly_windows": 79,
+    "model": null,
+    "model_pre_alert_share": 0.0,
+    "baseline": null,
+    "baseline_pre_alert_share": 0.0
+   },
+   {
+    "file": "valve1/5",
+    "description": "Closing the valve at the flow inlet to the pump.",
+    "anomaly_start_s": 600,
+    "duration_s": 1199,
+    "windows": 199,
+    "anomaly_windows": 81,
+    "model": null,
+    "model_pre_alert_share": 0.0,
+    "baseline": {
+     "delay_s": 59.0,
+     "alerting_at_start": false
+    },
+    "baseline_pre_alert_share": 0.21428571428571427
+   },
+   {
+    "file": "valve1/9",
+    "description": "Closing the valve at the flow inlet to the pump.",
+    "anomaly_start_s": 600,
+    "duration_s": 1200,
+    "windows": 198,
+    "anomaly_windows": 81,
+    "model": null,
+    "model_pre_alert_share": 0.0,
+    "baseline": null,
+    "baseline_pre_alert_share": 0.0
+   },
+   {
+    "file": "valve2/1",
+    "description": "Closing the valve at the outlet of the flow from the pump.",
+    "anomaly_start_s": 600,
+    "duration_s": 1200,
+    "windows": 181,
+    "anomaly_windows": 66,
+    "model": null,
+    "model_pre_alert_share": 0.0,
+    "baseline": {
+     "delay_s": 149.0,
+     "alerting_at_start": false
+    },
+    "baseline_pre_alert_share": 0.49382716049382713
+   }
+  ]
  }
 }

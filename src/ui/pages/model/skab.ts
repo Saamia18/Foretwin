@@ -45,6 +45,30 @@ export function isSkab(x: unknown): x is SkabCheck {
   return !!e && !!e.test?.model && !!e.test?.baseline && Array.isArray(e.files) && Array.isArray(e.limits) && !!e.setup;
 }
 
+/** v2 of the SKAB check: per-file calibration (ml/skab_v2.py), exploratory. */
+export interface SkabV2 {
+  name: string;
+  label: string;
+  limits: string[];
+  setup: {
+    calibration_rows: number;
+    calibration_rule: string;
+    fit: { files: number; normal_windows: number };
+    validation: { files: number; normal_windows: number };
+    test: SkabCheck['setup']['test'];
+    model_rule: string;
+    baseline_rule: string;
+    false_alarm_rule: string;
+  };
+  test: { model: SkabSide; baseline: SkabSide };
+  files: SkabFileResult[];
+}
+
+export function isSkabV2(x: unknown): x is SkabV2 {
+  const e = x as Partial<SkabV2> | null;
+  return !!e && !!e.test?.model && !!e.test?.baseline && Array.isArray(e.files) && Array.isArray(e.limits) && !!e.setup;
+}
+
 /** Detection delay in words; never a lead time. */
 export function delayText(d: SkabDelay | null): string {
   if (!d) return 'not detected';
