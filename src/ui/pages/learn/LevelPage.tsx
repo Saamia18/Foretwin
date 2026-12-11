@@ -34,7 +34,7 @@ function moodFor(step: Step | null, ready: boolean, run: LevelRun): Mood {
   if (step.kind === 'read') return 'neutral';
   if (step.kind === 'quiz') {
     if (hintOpen(run)) return 'thinking';
-    const wrong = step.questions.some((q, i) => { const k = `${run.step}-${i}`; const a = run.answers[k]; return a !== undefined && a !== q.answer && !run.shown.includes(k); });
+    const wrong = step.questions.some((q, i) => { const k = `${run.step}-${i}`; const a = run.answers[k]; return a !== undefined && a !== q.answer && !run.shown.includes(k) && !run.skipped.includes(k); });
     return wrong ? 'concerned' : ready ? 'happy' : 'thinking';
   }
   return ready ? 'happy' : 'thinking';
@@ -42,7 +42,7 @@ function moodFor(step: Step | null, ready: boolean, run: LevelRun): Mood {
 
 export function LevelPage({ level }: { level: LevelDef }) {
   const run = useLevelRuns((s) => runOf(s.runs, level.n));
-  const { next, back, answer, toggleHint, showAnswer, restart } = useLevelRuns.getState();
+  const { next, back, answer, toggleHint, showAnswer, skip, unskip, restart } = useLevelRuns.getState();
   const step = currentStep(level, run);
   const ready = canAdvance(level, run);
   const Visual = VISUALS[level.n]!;
@@ -70,7 +70,7 @@ export function LevelPage({ level }: { level: LevelDef }) {
           </div>
           <div className="mt-4">
             {(step.kind === 'explore' || step.kind === 'task') && (() => { const W = WIDGETS[step.widget]; return W ? <W n={level.n} /> : null; })()}
-            {step.kind === 'quiz' && <QuizStep step={run.step} questions={step.questions} run={run} onAnswer={(q, c) => answer(level.n, q, c)} onHint={(q) => toggleHint(level.n, q)} onShow={(q) => showAnswer(level.n, q)} />}
+            {step.kind === 'quiz' && <QuizStep step={run.step} questions={step.questions} run={run} onAnswer={(q, c) => answer(level.n, q, c)} onHint={(q) => toggleHint(level.n, q)} onShow={(q) => showAnswer(level.n, q)} onSkip={(q) => skip(level.n, q)} onUnskip={(q) => unskip(level.n, q)} />}
           </div>
           <div className="mt-4 flex items-center justify-between gap-2 border-t border-line pt-3">
             <Button size="sm" variant="ghost" disabled={run.step === 0} onClick={() => back(level.n)} icon={<ArrowLeft aria-hidden className="h-4 w-4" />}>Back</Button>
@@ -105,7 +105,8 @@ function Recap({ level }: { level: LevelDef }) {
           <h2 tabIndex={-1} className="text-lg text-ink">{level.title}: recap</h2>
           <p className="text-sm text-muted">
             Quiz: <span className="num text-ink">{score.correct} of {score.total}</span> answered correctly at the first try
-            {score.shown > 0 ? <>, <span className="num text-ink">{score.shown}</span> {score.shown === 1 ? 'answer' : 'answers'} shown</> : null}.
+            {score.shown > 0 ? <>, <span className="num text-ink">{score.shown}</span> {score.shown === 1 ? 'answer' : 'answers'} shown</> : null}
+            {score.skipped > 0 ? <>, <span className="num text-ink">{score.skipped}</span> skipped</> : null}.
           </p>
         </div>
       </div>

@@ -1,8 +1,9 @@
 /**
  * Training-mode step engine. A level is data: read, explore, task and quiz steps. Explore and
  * task steps finish when their goals are reached (reported by the level's widgets); a quiz
- * finishes when every question has been answered correctly or had its answer shown (retries
- * allowed; first tries scored; a shown answer never counts as correct; hints do not affect the score).
+ * finishes when every question has been answered correctly, skipped or had its answer shown (retries
+ * allowed; first tries scored; a skipped or shown answer never counts as correct; hints do not affect
+ * the score).
  * Pure: the store in levelRuns.ts persists RunState.
  */
 import type { ReferenceId } from '../content/references';
@@ -43,10 +44,12 @@ export interface RunState {
   hints: Record<string, 'open' | 'closed'>;
   /** Questions whose answer was shown (locked, scored as not correct). */
   shown: string[];
+  /** Questions skipped (left unanswered, scored as not correct). A skipped question can be reopened. */
+  skipped: string[];
   finished: boolean;
 }
 
-export const NEW_RUN: RunState = { step: 0, goals: [], answers: {}, firstTry: {}, hints: {}, shown: [], finished: false };
+export const NEW_RUN: RunState = { step: 0, goals: [], answers: {}, firstTry: {}, hints: {}, shown: [], skipped: [], finished: false };
 
 export const qKey = (step: number, q: number) => `${step}-${q}`;
 
@@ -75,9 +78,9 @@ export function reach(level: LevelDef, s: RunState, goal: string): RunState {
   return { ...s, goals: [...s.goals, goal] };
 }
 
-/** A question is settled once it is answered correctly or its answer was shown; its Hint and Show answer buttons then go. */
+/** A question is settled once it is answered correctly, skipped or its answer was shown; its Hint, Skip and Show answer buttons then go. */
 export function isSettled(q: Question, s: RunState, key: string): boolean {
-  return s.answers[key] === q.answer || s.shown.includes(key);
+  return s.answers[key] === q.answer || s.shown.includes(key) || s.skipped.includes(key);
 }
 
 /** The current quiz question q, or null if there is none or it is already settled. */
@@ -91,7 +94,7 @@ export function answer(level: LevelDef, s: RunState, q: number, choice: number):
   const step = currentStep(level, s);
   if (!step || step.kind !== 'quiz' || !step.questions[q] || choice < 0 || choice >= step.questions[q]!.options.length) return s;
   const key = qKey(s.step, q);
-  if (s.shown.includes(key)) return s;
+  if (s.shown.includes(key) || s.skipped.includes(key)) return s;
   return { ...s, answers: { ...s.answers, [key]: choice }, firstTry: key in s.firstTry ? s.firstTry : { ...s.firstTry, [key]: choice } };
 }
 
@@ -104,13 +107,40 @@ export function toggleHint(level: LevelDef, s: RunState, q: number): RunState {
   return { ...s, hints: { ...s.hints, [key]: now === 'open' ? 'closed' : 'open' } };
 }
 
-/** Reveals the answer: the question locks, counts as not correct, and the quiz can still be finished. */
+/** The hints with this question's hint closed, if it was open. */
+function closeHint(s: RunState, key: string): RunState['hints'] {
+  return s.hints[key] === 'open' ? { ...s.hints, [key]: 'closed' } : s.hints;
+}
+
+/** True when question q of the current quiz is skipped. */
+function isSkipped(level: LevelDef, s: RunState, q: number): boolean {
+  const step = currentStep(level, s);
+  return step?.kind === 'quiz' && !!step.questions[q] && s.skipped.includes(qKey(s.step, q));
+}
+
+/**
+ * Reveals the answer: the question locks, counts as not correct, and the quiz can still be finished.
+ * Also works on a skipped question (it becomes shown instead).
+ */
 export function showAnswer(level: LevelDef, s: RunState, q: number): RunState {
+  const skipped = isSkipped(level, s, q);
+  if (!skipped && !openQuestion(level, s, q)) return s;
+  const key = qKey(s.step, q);
+  return { ...s, shown: [...s.shown, key], skipped: s.skipped.filter((k) => k !== key), hints: closeHint(s, key) };
+}
+
+/** Skips the question: left unanswered, counts as not correct, and the quiz can still be finished. */
+export function skipQuestion(level: LevelDef, s: RunState, q: number): RunState {
   if (!openQuestion(level, s, q)) return s;
   const key = qKey(s.step, q);
-  const hints = { ...s.hints };
-  if (hints[key] === 'open') hints[key] = 'closed';
-  return { ...s, shown: [...s.shown, key], hints };
+  return { ...s, skipped: [...s.skipped, key], hints: closeHint(s, key) };
+}
+
+/** Reopens a skipped question so it can be answered (first tries still count as before). */
+export function unskipQuestion(level: LevelDef, s: RunState, q: number): RunState {
+  if (!isSkipped(level, s, q)) return s;
+  const key = qKey(s.step, q);
+  return { ...s, skipped: s.skipped.filter((k) => k !== key) };
 }
 
 /** True while a hint is showing on the current step (the guide looks thoughtful). */
@@ -118,19 +148,20 @@ export function hintOpen(s: RunState): boolean {
   return Object.entries(s.hints).some(([k, v]) => v === 'open' && k.startsWith(`${s.step}-`));
 }
 
-/** Questions answered correctly at the first try (answers shown never count), out of all quiz questions in the level. */
-export function quizScore(level: LevelDef, s: RunState): { correct: number; total: number; shown: number } {
-  let correct = 0, total = 0, shown = 0;
+/** Questions answered correctly at the first try (skipped or shown answers never count), out of all quiz questions in the level. */
+export function quizScore(level: LevelDef, s: RunState): { correct: number; total: number; shown: number; skipped: number } {
+  let correct = 0, total = 0, shown = 0, skipped = 0;
   level.steps.forEach((step, i) => {
     if (step.kind !== 'quiz') return;
     step.questions.forEach((q, j) => {
       const key = qKey(i, j);
       total++;
       if (s.shown.includes(key)) shown++;
+      else if (s.skipped.includes(key)) skipped++;
       else if (s.firstTry[key] === q.answer) correct++;
     });
   });
-  return { correct, total, shown };
+  return { correct, total, shown, skipped };
 }
 
 /** Steps of each kind a level must contain (read, explore, task, quiz), checked by tests. */

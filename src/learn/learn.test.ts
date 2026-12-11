@@ -52,7 +52,7 @@ describe('step engine', () => {
   it('a quiz needs every answer right; retries are allowed and only first tries are scored', () => {
     const done = complete(level, true);
     expect(done.finished).toBe(true);
-    expect(quizScore(level, done)).toEqual({ correct: 0, total: 3, shown: 0 });
+    expect(quizScore(level, done)).toEqual({ correct: 0, total: 3, shown: 0, skipped: 0 });
     expect(quizScore(level, complete(level)).correct).toBe(3);
   });
   it('ignores invalid answers and actions after the end', () => {

@@ -2,13 +2,13 @@
 import { create } from 'zustand';
 import { LEVEL_DEFS } from './levels';
 import { useProgress } from './progress';
-import { advance, answer, NEW_RUN, reach, showAnswer, toggleHint, type RunState } from './steps';
+import { advance, answer, NEW_RUN, reach, showAnswer, skipQuestion, toggleHint, unskipQuestion, type RunState } from './steps';
 
 const KEY = 'foretwin.levels';
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** Parses saved runs. Fields added later (hints, shown) default to empty, so older saves still load. */
+/** Parses saved runs. Fields added later (hints, shown, skipped) default to empty, so older saves still load. */
 export function parseRuns(raw: string | null): Record<number, RunState> {
   try {
     const v = JSON.parse(raw ?? '{}') as Record<string, Partial<RunState>>;
@@ -26,6 +26,7 @@ export function parseRuns(raw: string | null): Record<number, RunState> {
         firstTry: isObj(r.firstTry) ? r.firstTry : {},
         hints,
         shown: Array.isArray(r.shown) ? r.shown.filter((x): x is string => typeof x === 'string') : [],
+        skipped: Array.isArray(r.skipped) ? r.skipped.filter((x): x is string => typeof x === 'string') : [],
       } as RunState;
     }
     return out;
@@ -56,6 +57,8 @@ interface LevelRunsState {
   answer: (n: number, q: number, choice: number) => void;
   toggleHint: (n: number, q: number) => void;
   showAnswer: (n: number, q: number) => void;
+  skip: (n: number, q: number) => void;
+  unskip: (n: number, q: number) => void;
   /** Moves on; returns true when this finished the level. */
   next: (n: number) => boolean;
   back: (n: number) => void;
@@ -81,6 +84,8 @@ export const useLevelRuns = create<LevelRunsState>((set, get) => {
     answer: (n, q, c) => update(n, (s) => answer(LEVEL_DEFS[n]!, s, q, c)),
     toggleHint: (n, q) => update(n, (s) => toggleHint(LEVEL_DEFS[n]!, s, q)),
     showAnswer: (n, q) => update(n, (s) => showAnswer(LEVEL_DEFS[n]!, s, q)),
+    skip: (n, q) => update(n, (s) => skipQuestion(LEVEL_DEFS[n]!, s, q)),
+    unskip: (n, q) => update(n, (s) => unskipQuestion(LEVEL_DEFS[n]!, s, q)),
     next: (n) => {
       update(n, (s) => advance(LEVEL_DEFS[n]!, s));
       const done = runOf(get().runs, n).finished;
