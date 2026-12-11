@@ -29,7 +29,7 @@ export function PlantModel() {
     <Section id="plant" title="The plant model (simplified)">
       <p>
         A simplified beverage bottling plant: nine machines in three zones and eleven typed connections. Every machine
-        reports temperature, vibration, pressure and energy once per simulated minute, plus its load. Rated output is{' '}
+        reports temperature, vibration, pressure and energy once per sim-minute, plus its load. Rated output is{' '}
         {OUTPUT.ratedBottlesPerMinute} bottles per sim-minute, packed {OUTPUT.bottlesPerCarton} to a carton.
       </p>
       <Table caption="Machines" head={['ID', 'Machine', 'Zone', 'Type', 'Faults it can get']} rows={machines} />
