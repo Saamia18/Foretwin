@@ -43,6 +43,7 @@ export interface Metrics {
   anomaly_training?: { fit_windows: number; validation_windows: number; validation_runs: number; threshold_rule: string };
   rootcause?: Record<string, unknown>;
   external?: unknown;
+  external_v2?: unknown;
   /** The first model's metrics, kept for comparison. */
   v1?: Metrics;
 }
@@ -128,6 +129,37 @@ export interface ExternalCheck {
 export function isExternal(x: unknown): x is ExternalCheck {
   const e = x as Partial<ExternalCheck> | null;
   return !!e && typeof e === 'object' && !!e.test?.model && !!e.test.baseline && Array.isArray(e.events) && Array.isArray(e.limits);
+}
+
+/** v2 of the external check: adaptive baseline (ml/external_v2.py). */
+export interface ExternalV2 {
+  name: string;
+  label: string;
+  limits: string[];
+  setup: Omit<ExternalCheck['setup'], 'min_coverage_minutes' | 'label_rule'> & { baseline_rule_adaptive: string; test: ExternalCheck['setup']['test'] & { windows_with_data: number } };
+  test: { model: ExternalSide; baseline: ExternalSide };
+  events: Array<ExternalEvent & { lookback_windows_scored: number; lookback_windows_with_data: number }>;
+}
+
+export function isExternalV2(x: unknown): x is ExternalV2 {
+  const e = x as Partial<ExternalV2> | null;
+  return !!e && typeof e === 'object' && !!e.test?.model && !!e.test.baseline && Array.isArray(e.events) && !!e.setup?.test;
+}
+
+const MEASURES: Array<[string, (s: ExternalSide) => number, 'higher' | 'lower']> = [
+  ['precision', (s) => s.precision, 'higher'],
+  ['recall', (s) => s.recall, 'higher'],
+  ['false alarms per day', (s) => s.false_alarms_per_day, 'lower'],
+  ['share of healthy time in alert', (s) => s.alert_share_healthy, 'lower'],
+];
+
+/** Plain-words comparison of the v2 and v1 Isolation Forest, from the numbers in the file. */
+export function v2Verdict(v1: ExternalSide, v2: ExternalSide): { better: boolean; text: string } {
+  const worse = MEASURES.filter(([, f, dir]) => (dir === 'higher' ? f(v2) < f(v1) : f(v2) > f(v1))).map(([k]) => k);
+  const better = MEASURES.filter(([, f, dir]) => (dir === 'higher' ? f(v2) > f(v1) : f(v2) < f(v1))).map(([k]) => k);
+  if (worse.length === 0 && better.length > 0) return { better: true, text: `v2 is better than v1 on ${better.join(', ')}, and no worse on the rest.` };
+  if (worse.length === 0) return { better: false, text: 'v2 is not better than v1: the measures are the same.' };
+  return { better: false, text: `v2 is not better than v1 overall: it is worse on ${worse.join(', ')}.` };
 }
 
 /** Lead before a reported failure start, in words. Values come straight from the file. */

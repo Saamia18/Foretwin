@@ -96,3 +96,43 @@ export function externalWindows(start: number, series: readonly number[][], cove
   }
   return out;
 }
+
+/**
+ * Compressor duty from COMP, the intake-valve signal: 1 = valve active (compressor off or unloaded),
+ * 0 = loaded. Duty features per window: fraction of time loaded and unloaded, and load/unload cycles
+ * (unloaded-to-loaded transitions between consecutive raw samples at most MAX_CYCLE_GAP_S apart).
+ */
+export const COMP_COLUMN = 'COMP';
+export const DUTY_FEATURE_NAMES = ['comp_loaded_frac', 'comp_unloaded_frac', 'comp_cycles'] as const;
+export const MAX_CYCLE_GAP_S = 60;
+
+/** True when this raw sample starts a load cycle (previous sample unloaded, this one loaded, no data gap). */
+export function isLoadStart(prev: { sec: number; comp: number } | null, sec: number, comp: number): boolean {
+  return !!prev && prev.comp >= 0.5 && comp < 0.5 && sec - prev.sec <= MAX_CYCLE_GAP_S;
+}
+
+export interface DutyWindow { endMinute: number; features: number[] }
+
+/**
+ * Duty features over the same windows as externalWindows (WINDOW minutes, stride STRIDE, windows with
+ * no data skipped). loaded[i] is the mean loaded share of minute i (NaN when empty), starts[i] the
+ * number of load starts in minute i. Features in DUTY_FEATURE_NAMES order.
+ */
+export function dutyWindows(start: number, loaded: readonly number[], starts: readonly number[], covered: readonly boolean[]): DutyWindow[] {
+  const out: DutyWindow[] = [];
+  for (const end of windowEnds(loaded.length)) {
+    let n = 0;
+    let sum = 0;
+    let cycles = 0;
+    for (let i = end - WINDOW + 1; i <= end; i++) {
+      cycles += starts[i] ?? 0;
+      if (covered[i]) {
+        n++;
+        sum += loaded[i]!;
+      }
+    }
+    if (n === 0) continue;
+    out.push({ endMinute: start + end, features: [sum / n, 1 - sum / n, cycles] });
+  }
+  return out;
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { STATS, WINDOW } from '../../src/ml/features';
-import { EXT_CHANNELS, EXT_FEATURE_NAMES, externalWindows, histogramMedian, isoMinute, MinuteBinner, parseMinute } from './metropt';
+import { dutyWindows, EXT_CHANNELS, EXT_FEATURE_NAMES, externalWindows, histogramMedian, isLoadStart, isoMinute, MinuteBinner, parseMinute } from './metropt';
 
 describe('MetroPT external check helpers', () => {
   it('parses naive timestamps to whole minutes without timezone shifts', () => {
@@ -38,5 +38,26 @@ describe('MetroPT external check helpers', () => {
     expect(w[0]!.endMinute).toBe(1000 + WINDOW - 1);
     expect(w[0]!.coverage).toBe(WINDOW - 1);
     expect(w[0]!.features[EXT_FEATURE_NAMES.indexOf('temp_oil_peak')]).toBe(WINDOW - 1);
+  });
+
+  it('counts a load cycle only on an unloaded-to-loaded step without a data gap', () => {
+    expect(isLoadStart(null, 10, 0)).toBe(false);
+    expect(isLoadStart({ sec: 0, comp: 1 }, 10, 0)).toBe(true);
+    expect(isLoadStart({ sec: 0, comp: 0 }, 10, 0)).toBe(false);
+    expect(isLoadStart({ sec: 0, comp: 0 }, 10, 1)).toBe(false);
+    expect(isLoadStart({ sec: 0, comp: 1 }, 600, 0)).toBe(false);
+  });
+
+  it('builds duty windows aligned with the feature windows', () => {
+    const n = WINDOW + 5;
+    const loaded = Array.from({ length: n }, (_, i) => (i === 2 ? NaN : i < 30 ? 1 : 0));
+    const covered = loaded.map((v) => !Number.isNaN(v));
+    const starts = loaded.map((_, i) => (i === 3 || i === 62 ? 1 : 0));
+    const w = dutyWindows(500, loaded, starts, covered);
+    expect(w.map((x) => x.endMinute)).toEqual([500 + WINDOW - 1, 500 + WINDOW + 4]);
+    expect(w[0]!.features[0]).toBeCloseTo(29 / 59);
+    expect(w[0]!.features[1]).toBeCloseTo(30 / 59);
+    expect(w[0]!.features[2]).toBe(1);
+    expect(w[1]!.features[2]).toBe(1); // minute 3 left the window, minute 62 entered
   });
 });

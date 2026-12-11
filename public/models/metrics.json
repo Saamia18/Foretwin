@@ -2206,5 +2206,203 @@
     "baseline_lookback_alert_share": 0.9885795860099929
    }
   ]
+ },
+ "external_v2": {
+  "name": "v2: adaptive baseline",
+  "label": "designed after seeing v1 (exploratory); four failures only; not an accuracy claim",
+  "limits": [
+   "Designed after seeing v1's results, so this is exploratory. The design was fixed before the test period was scored and nothing was tuned on it.",
+   "Four failure reports only (all air leaks): a small-sample check, not an accuracy claim.",
+   "One machine (a single compressor), no vibration channel.",
+   "Windows with under 7 days of reference are not scored, so v2 scores fewer test windows than v1."
+  ],
+  "setup": {
+   "features": [
+    "temp_oil_mean",
+    "temp_oil_std",
+    "temp_oil_rms",
+    "temp_oil_peak",
+    "temp_oil_slope",
+    "pressure_tp2_mean",
+    "pressure_tp2_std",
+    "pressure_tp2_rms",
+    "pressure_tp2_peak",
+    "pressure_tp2_slope",
+    "pressure_tp3_mean",
+    "pressure_tp3_std",
+    "pressure_tp3_rms",
+    "pressure_tp3_peak",
+    "pressure_tp3_slope",
+    "pressure_reservoirs_mean",
+    "pressure_reservoirs_std",
+    "pressure_reservoirs_rms",
+    "pressure_reservoirs_peak",
+    "pressure_reservoirs_slope",
+    "energy_current_mean",
+    "energy_current_std",
+    "energy_current_rms",
+    "energy_current_peak",
+    "energy_current_slope",
+    "comp_loaded_frac",
+    "comp_unloaded_frac",
+    "comp_cycles"
+   ],
+   "feature_rule": "v1's channel features (kurtosis left out) plus compressor duty from COMP: fraction of time loaded and unloaded, and load/unload cycles per window",
+   "baseline_rule_adaptive": "each feature as (x - median) / (1.4826 x MAD) over reference windows ending in the 14 days that end 7 days before the window (recomputed hourly; causal); reference windows within 3 days of a reported failure left out; windows with under 7 days of reference skipped",
+   "fit": {
+    "from": "2020-02-16 14:04:00",
+    "to": "2020-02-23 00:00:00",
+    "healthy_windows": 1653
+   },
+   "validation": {
+    "from": "2020-02-23 00:00:00",
+    "to": "2020-03-01 00:00:00",
+    "healthy_windows": 1475
+   },
+   "test": {
+    "from": "2020-03-01 00:00:00",
+    "to": "2020-09-01 03:59:00",
+    "windows": 32098,
+    "windows_with_data": 41843,
+    "failure_windows": 780,
+    "healthy_windows": 23847,
+    "healthy_days": 82.80208333333333
+   },
+   "model_rule": "IsolationForest(n_estimators=100, max_samples=256, random_state=42) on healthy normalised fit windows; alert when score >= 0.5703 (99th percentile of healthy validation scores)",
+   "baseline_rule": "normalised oil temperature mean > 0.78 or normalised TP3 mean < -2.47 (99th / 1st percentile of validation windows)",
+   "persistence": 3,
+   "persistence_rule": "alert after 3 consecutive scored windows over the limit, for both, as in v1",
+   "lookback_days": 7
+  },
+  "test": {
+   "model": {
+    "precision": 0.1575425790754258,
+    "recall": 0.9961538461538462,
+    "f1": 0.2720588235294118,
+    "confusion": {
+     "tp": 777,
+     "fp": 4155,
+     "fn": 3,
+     "tn": 19692
+    },
+    "false_alarms_per_day": 2.053088438797333,
+    "alert_share_healthy": 0.1742357529248962
+   },
+   "baseline": {
+    "precision": 0.09698410712051057,
+    "recall": 0.9935897435897436,
+    "f1": 0.17671873218561168,
+    "confusion": {
+     "tp": 775,
+     "fp": 7216,
+     "fn": 5,
+     "tn": 16631
+    },
+    "false_alarms_per_day": 2.7656308969681724,
+    "alert_share_healthy": 0.30259571434562
+   }
+  },
+  "events": [
+   {
+    "id": "#1",
+    "start": "2020-04-18 00:00",
+    "end": "2020-04-18 23:59",
+    "type": "Air leak",
+    "report": "",
+    "windows_in_interval": 288,
+    "expected_windows_in_interval": 288,
+    "lookback_windows_scored": 1789,
+    "lookback_windows_with_data": 1789,
+    "model": {
+     "first_alert": "2020-04-12 12:14",
+     "lead_hours": 131.76666666666668,
+     "at_lookback_limit": false
+    },
+    "model_interval_recall": 1.0,
+    "model_lookback_alert_share": 0.22251832111925382,
+    "baseline": {
+     "first_alert": "2020-04-12 12:24",
+     "lead_hours": 131.6,
+     "at_lookback_limit": false
+    },
+    "baseline_interval_recall": 1.0,
+    "baseline_lookback_alert_share": 0.21385742838107927
+   },
+   {
+    "id": "#2 (listed as #1)",
+    "start": "2020-05-29 23:30",
+    "end": "2020-05-30 06:00",
+    "type": "Air leak",
+    "report": "Maintenance on 30Apr at 12:00",
+    "windows_in_interval": 78,
+    "expected_windows_in_interval": 79,
+    "lookback_windows_scored": 1548,
+    "lookback_windows_with_data": 1548,
+    "model": {
+     "first_alert": "2020-05-23 01:44",
+     "lead_hours": 165.76666666666668,
+     "at_lookback_limit": false
+    },
+    "model_interval_recall": 0.9871794871794872,
+    "model_lookback_alert_share": 0.6530612244897959,
+    "baseline": {
+     "first_alert": "2020-05-23 01:44",
+     "lead_hours": 165.76666666666668,
+     "at_lookback_limit": false
+    },
+    "baseline_interval_recall": 0.9871794871794872,
+    "baseline_lookback_alert_share": 0.95578231292517
+   },
+   {
+    "id": "#3",
+    "start": "2020-06-05 10:00",
+    "end": "2020-06-07 14:30",
+    "type": "Air leak",
+    "report": "Maintenance on 8Jun at 16:00",
+    "windows_in_interval": 438,
+    "expected_windows_in_interval": 631,
+    "lookback_windows_scored": 2119,
+    "lookback_windows_with_data": 2314,
+    "model": {
+     "first_alert": "2020-05-29 23:39",
+     "lead_hours": 154.35,
+     "at_lookback_limit": false
+    },
+    "model_interval_recall": 0.9931506849315068,
+    "model_lookback_alert_share": 0.06765207504263786,
+    "baseline": {
+     "first_alert": "2020-05-29 10:04",
+     "lead_hours": 167.93333333333334,
+     "at_lookback_limit": true
+    },
+    "baseline_interval_recall": 0.9885844748858448,
+    "baseline_lookback_alert_share": 0.1358726549175668
+   },
+   {
+    "id": "#4",
+    "start": "2020-07-15 14:30",
+    "end": "2020-07-15 19:00",
+    "type": "Air leak",
+    "report": "Maintenance on 16Jul at 00:00",
+    "windows_in_interval": 54,
+    "expected_windows_in_interval": 55,
+    "lookback_windows_scored": 1455,
+    "lookback_windows_with_data": 1455,
+    "model": {
+     "first_alert": "2020-07-08 18:04",
+     "lead_hours": 164.43333333333334,
+     "at_lookback_limit": false
+    },
+    "model_interval_recall": 1.0,
+    "model_lookback_alert_share": 0.20057102069950036,
+    "baseline": {
+     "first_alert": "2020-07-08 16:49",
+     "lead_hours": 165.68333333333334,
+     "at_lookback_limit": false
+    },
+    "baseline_interval_recall": 1.0,
+    "baseline_lookback_alert_share": 0.8379728765167738
+   }
+  ]
  }
 }

@@ -89,6 +89,13 @@ elif (MODELS / "metrics.json").exists():
     old = json.loads((MODELS / "metrics.json").read_text(encoding="utf-8"))
     if "external" in old:
         metrics["external"] = old["external"]
+ext2 = OUT / "external_v2.json"
+if ext2.exists():
+    metrics["external_v2"] = json.loads(ext2.read_text(encoding="utf-8"))
+elif (MODELS / "metrics.json").exists():
+    old = json.loads((MODELS / "metrics.json").read_text(encoding="utf-8"))
+    if "external_v2" in old:
+        metrics["external_v2"] = old["external_v2"]
 write_json(MODELS / "metrics.json", metrics)
 
 df, _ = load_features("test")

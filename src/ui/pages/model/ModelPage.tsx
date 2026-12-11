@@ -16,7 +16,7 @@ function Header({ m }: { m?: Metrics }) {
     <header className="flex flex-wrap items-end justify-between gap-3">
       <div>
         <h1 className="text-xl text-ink sm:text-2xl">Model report</h1>
-        <p className="mt-1 text-sm text-muted">Anomaly detection and failure risk against a fixed-threshold baseline.</p>
+        <p className="mt-1 text-sm text-muted">Anomaly detection and failure risk against a fixed-threshold baseline: first on real compressor data, then on the simulated plant.</p>
       </div>
       {m && (
         <p className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-panel px-3 py-1 text-xs text-muted">
@@ -111,6 +111,15 @@ function Report({ m }: { m: Metrics }) {
   const rc = rootCauseAccuracy(m);
   return (
     <>
+      <ExternalCheckSection m={m} />
+      <section aria-labelledby="simulated-plant" className="mt-6 flex flex-col gap-5 border-t-2 border-dashed border-line pt-6">
+      <header>
+        <p className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-inset px-3 py-1 text-xs text-ink">
+          <FlaskConical aria-hidden className="h-3.5 w-3.5" /> Simulated data
+        </p>
+        <h2 id="simulated-plant" className="mt-2 text-lg text-ink sm:text-xl">Simulated plant</h2>
+        <p className="mt-1 text-sm text-muted">Everything below is measured on held-out simulated runs of the twin's bottling plant, not on real machines.</p>
+      </header>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label="Faults caught early, model" value={pct(g.events.model.recall)} hint={`baseline ${pct(g.events.baseline.recall)}`} />
         <StatTile label="Median lead time, model" value={mins(g.events.model.lead_time.median)} hint={`baseline ${mins(g.events.baseline.lead_time.median)}`} />
@@ -170,7 +179,7 @@ function Report({ m }: { m: Metrics }) {
           </p>
         </div>
       </Card>
-      <ExternalCheckSection m={m} />
+      </section>
     </>
   );
 }

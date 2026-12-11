@@ -12,7 +12,8 @@ const py = (script) => [python, [join('ml', script)]];
 
 const external = [
   ['external features (MetroPT-3)', node('scripts/gen-external.ts')],
-  ['external check', py('external_check.py')],
+  ['external check v1 (fixed baseline)', py('external_check.py')],
+  ['external check v2 (adaptive baseline)', py('external_v2.py')],
 ];
 const chain = [
   ['data', node('scripts/gen-dataset.ts')],
