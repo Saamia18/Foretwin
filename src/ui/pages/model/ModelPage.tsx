@@ -4,6 +4,7 @@ import { Card } from '../../components/Card';
 import { Skeleton } from '../../components/Skeleton';
 import { StatTile } from '../../components/StatTile';
 import { ExternalCheckSection } from './ExternalCheck';
+import { SkabCheckSection } from './SkabCheck';
 import { ConfusionMatrix, GroupBars, ImportanceBars, Legend, Strip } from './charts';
 import { dec, mins, pct, rootCauseAccuracy, useMetrics, type Metrics } from './metrics';
 
@@ -112,6 +113,7 @@ function Report({ m }: { m: Metrics }) {
   return (
     <>
       <ExternalCheckSection m={m} />
+      <SkabCheckSection m={m} />
       <section aria-labelledby="simulated-plant" className="mt-6 flex flex-col gap-5 border-t-2 border-dashed border-line pt-6">
       <header>
         <p className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-inset px-3 py-1 text-xs text-ink">

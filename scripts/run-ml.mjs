@@ -15,6 +15,10 @@ const external = [
   ['external check v1 (fixed baseline)', py('external_check.py')],
   ['external check v2 (adaptive baseline)', py('external_v2.py')],
 ];
+const skab = [
+  ['external features (SKAB)', node('scripts/gen-skab.ts')],
+  ['external check (SKAB pump testbed)', py('skab_check.py')],
+];
 const chain = [
   ['data', node('scripts/gen-dataset.ts')],
   ['features', node('scripts/gen-features.ts')],
@@ -26,7 +30,9 @@ const chain = [
   ['export', py('export_models.py')],
 ];
 // npm run ml:external runs only the MetroPT-3 check; it needs public/models/metrics.json from npm run ml.
-const steps = process.argv.includes('--external') ? external : chain;
+// npm run ml:skab runs only the SKAB check; it also needs public/models/metrics.json.
+const steps = process.argv.includes('--external') ? external : process.argv.includes('--skab') ? skab : chain;
+const label = steps === external ? 'ml:external' : steps === skab ? 'ml:skab' : 'ml';
 
 for (const [name, [cmd, args]] of steps) {
   console.log(`\n== ${name}`);
@@ -38,4 +44,4 @@ for (const [name, [cmd, args]] of steps) {
   }
   console.log(`   (${((Date.now() - t) / 1000).toFixed(1)} s)`);
 }
-console.log(`\nnpm run ${steps === external ? 'ml:external' : 'ml'}: done. Metrics are in public/models/metrics.json.`);
+console.log(`\nnpm run ${label}: done. Metrics are in public/models/metrics.json.`);

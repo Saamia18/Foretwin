@@ -44,6 +44,7 @@ export interface Metrics {
   rootcause?: Record<string, unknown>;
   external?: unknown;
   external_v2?: unknown;
+  external_skab?: unknown;
   /** The first model's metrics, kept for comparison. */
   v1?: Metrics;
 }

@@ -2404,5 +2404,338 @@
     "baseline_lookback_alert_share": 0.8379728765167738
    }
   ]
+ },
+ "external_skab": {
+  "name": "SKAB pump testbed",
+  "label": "on a few real laboratory test files; not an accuracy claim",
+  "dataset": "Skoltech Anomaly Benchmark (SKAB) v0.9: a laboratory water-pump testbed with real sensors",
+  "licence": "GPL v3.0",
+  "attribution": [
+   "Katser, I. D. and Kozitsin, V. O. (2020). Skoltech Anomaly Benchmark (SKAB). Kaggle. doi:10.34740/KAGGLE/DSV/1693952."
+  ],
+  "facts": [
+   "A real laboratory water-pump testbed, not a factory.",
+   "Real sensors: two accelerometers, motor current and voltage, loop pressure, motor body and fluid temperature, flow rate.",
+   "Each CSV is one experiment with one induced anomaly; one machine; about one sample per second."
+  ],
+  "limits": [
+   "A laboratory testbed, not a production line or a connected plant.",
+   "The anomalies were induced on purpose (valve closures, leaks, rotor imbalance, cavitation and others), so this measures detection delay, not early warning or lead time.",
+   "Only 8 test files, one anomaly each: a small-sample check, not an accuracy claim.",
+   "The design was written down before the test files were scored, and they were scored once."
+  ],
+  "setup": {
+   "channels": [
+    {
+     "column": "Accelerometer1RMS",
+     "name": "vib_acc1",
+     "role": "vibration"
+    },
+    {
+     "column": "Accelerometer2RMS",
+     "name": "vib_acc2",
+     "role": "vibration"
+    },
+    {
+     "column": "Temperature",
+     "name": "temp_motor",
+     "role": "temperature"
+    },
+    {
+     "column": "Thermocouple",
+     "name": "temp_fluid",
+     "role": "temperature"
+    },
+    {
+     "column": "Pressure",
+     "name": "pressure",
+     "role": "pressure"
+    },
+    {
+     "column": "Current",
+     "name": "energy_current",
+     "role": "energy"
+    },
+    {
+     "column": "Voltage",
+     "name": "energy_voltage",
+     "role": "energy"
+    },
+    {
+     "column": "Volume Flow RateRMS",
+     "name": "flow_rate",
+     "role": "flow"
+    }
+   ],
+   "features": [
+    "vib_acc1_mean",
+    "vib_acc1_std",
+    "vib_acc1_rms",
+    "vib_acc1_peak",
+    "vib_acc1_slope",
+    "vib_acc2_mean",
+    "vib_acc2_std",
+    "vib_acc2_rms",
+    "vib_acc2_peak",
+    "vib_acc2_slope",
+    "temp_motor_mean",
+    "temp_motor_std",
+    "temp_motor_rms",
+    "temp_motor_peak",
+    "temp_motor_slope",
+    "temp_fluid_mean",
+    "temp_fluid_std",
+    "temp_fluid_rms",
+    "temp_fluid_peak",
+    "temp_fluid_slope",
+    "pressure_mean",
+    "pressure_std",
+    "pressure_rms",
+    "pressure_peak",
+    "pressure_slope",
+    "energy_current_mean",
+    "energy_current_std",
+    "energy_current_rms",
+    "energy_current_peak",
+    "energy_current_slope",
+    "energy_voltage_mean",
+    "energy_voltage_std",
+    "energy_voltage_rms",
+    "energy_voltage_peak",
+    "energy_voltage_slope",
+    "flow_rate_mean",
+    "flow_rate_std",
+    "flow_rate_rms",
+    "flow_rate_peak",
+    "flow_rate_slope",
+    "temp_vib_corr"
+   ],
+   "feature_rule": "per channel mean, std, rms, peak and slope over 60 rows, stride 5 (kurtosis left out), plus motor temperature vs accelerometer 1 correlation; computed by src/ml/features.ts",
+   "sampling": "recorded rows kept as they are (no resampling); median spacing 1 s, largest gap 247 s",
+   "split_rule": "experiment files sorted by folder and numeric name; index mod 4 = 3 test, = 2 validation, else train; anomaly-free file in train",
+   "files": {
+    "train": [
+     "other/1",
+     "other/2",
+     "other/5",
+     "other/6",
+     "other/9",
+     "other/10",
+     "other/13",
+     "other/14",
+     "valve1/2",
+     "valve1/3",
+     "valve1/6",
+     "valve1/7",
+     "valve1/10",
+     "valve1/11",
+     "valve1/14",
+     "valve1/15",
+     "valve2/2",
+     "valve2/3",
+     "anomaly-free/anomaly-free"
+    ],
+    "validation": [
+     "other/3",
+     "other/7",
+     "other/11",
+     "valve1/0",
+     "valve1/4",
+     "valve1/8",
+     "valve1/12",
+     "valve2/0"
+    ],
+    "test": [
+     "other/4",
+     "other/8",
+     "other/12",
+     "valve1/1",
+     "valve1/5",
+     "valve1/9",
+     "valve1/13",
+     "valve2/1"
+    ]
+   },
+   "label_rule": "window label = SKAB anomaly flag of the window's last row; normal = whole window before the file's first labelled anomaly",
+   "fit": {
+    "files": 19,
+    "normal_windows": 3609
+   },
+   "validation": {
+    "files": 8,
+    "normal_windows": 821
+   },
+   "test": {
+    "files": 8,
+    "windows": 1716,
+    "anomaly_windows": 609,
+    "pre_anomaly_windows": 867
+   },
+   "model_rule": "IsolationForest(n_estimators=100, max_samples=256, random_state=42) on normal train windows; alert when score >= 0.6233 (99th percentile of normal validation windows)",
+   "baseline_rule": "window mean vib_acc1_mean > 0.2601; vib_acc2_mean > 0.2983; temp_motor_mean > 94.5; energy_current_mean outside [0.8236, 2.605]; pressure_mean outside [-0.02181, 0.1913] (limits: 0.5th / 99.5th percentile of normal train windows)",
+   "baseline_limits": {
+    "vib_acc1_mean": {
+     "high": 0.26012851319999997
+    },
+    "vib_acc2_mean": {
+     "high": 0.29831979200000003
+    },
+    "temp_motor_mean": {
+     "high": 94.49945376
+    },
+    "energy_current_mean": {
+     "low": 0.8235988088,
+     "high": 2.6051342319999997
+    },
+    "pressure_mean": {
+     "low": -0.0218053,
+     "high": 0.19134725
+    }
+   },
+   "persistence": 3,
+   "persistence_rule": "alert after 3 consecutive windows over the limit, for both",
+   "false_alarm_rule": "alert episodes starting in windows that end before the labelled anomaly, per hour from the first window end to the anomaly start",
+   "delay_rule": "seconds from the labelled anomaly start to the end of the first alerted window at or after it"
+  },
+  "test": {
+   "model": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "confusion": {
+     "tp": 0,
+     "fp": 20,
+     "fn": 609,
+     "tn": 1087
+    },
+    "false_alarms_per_hour": 2.376760563380282,
+    "false_alarm_episodes": 3,
+    "normal_hours": 1.2622222222222221
+   },
+   "baseline": {
+    "precision": 0.5797101449275363,
+    "recall": 0.06568144499178982,
+    "f1": 0.11799410029498525,
+    "confusion": {
+     "tp": 40,
+     "fp": 29,
+     "fn": 569,
+     "tn": 1078
+    },
+    "false_alarms_per_hour": 5.545774647887324,
+    "false_alarm_episodes": 7,
+    "normal_hours": 1.2622222222222221
+   }
+  },
+  "files": [
+   {
+    "file": "other/12",
+    "description": "Draining water from the tank until cavitation",
+    "anomaly_start_s": 600,
+    "duration_s": 1203,
+    "windows": 198,
+    "anomaly_windows": 62,
+    "model": {
+     "delay_s": 431.0,
+     "alerting_at_start": false
+    },
+    "model_pre_alert_share": 0.0,
+    "baseline": {
+     "delay_s": 173.0,
+     "alerting_at_start": false
+    },
+    "baseline_pre_alert_share": 0.00980392156862745
+   },
+   {
+    "file": "other/4",
+    "description": "Simulation of fluid leaks and fluid additions",
+    "anomaly_start_s": 840,
+    "duration_s": 1256,
+    "windows": 227,
+    "anomaly_windows": 79,
+    "model": null,
+    "model_pre_alert_share": 0.10810810810810811,
+    "baseline": {
+     "delay_s": 88.0,
+     "alerting_at_start": false
+    },
+    "baseline_pre_alert_share": 0.12162162162162163
+   },
+   {
+    "file": "other/8",
+    "description": "Dirac delta function behavior of rotor imbalance",
+    "anomaly_start_s": 601,
+    "duration_s": 1202,
+    "windows": 218,
+    "anomaly_windows": 81,
+    "model": null,
+    "model_pre_alert_share": 0.0,
+    "baseline": null,
+    "baseline_pre_alert_share": 0.019417475728155338
+   },
+   {
+    "file": "valve1/1",
+    "description": "Closing the valve at the flow inlet to the pump.",
+    "anomaly_start_s": 600,
+    "duration_s": 1200,
+    "windows": 218,
+    "anomaly_windows": 80,
+    "model": null,
+    "model_pre_alert_share": 0.0,
+    "baseline": null,
+    "baseline_pre_alert_share": 0.0
+   },
+   {
+    "file": "valve1/13",
+    "description": "Closing the valve at the flow inlet to the pump.",
+    "anomaly_start_s": 600,
+    "duration_s": 1199,
+    "windows": 217,
+    "anomaly_windows": 79,
+    "model": null,
+    "model_pre_alert_share": 0.0,
+    "baseline": null,
+    "baseline_pre_alert_share": 0.02912621359223301
+   },
+   {
+    "file": "valve1/5",
+    "description": "Closing the valve at the flow inlet to the pump.",
+    "anomaly_start_s": 600,
+    "duration_s": 1199,
+    "windows": 219,
+    "anomaly_windows": 81,
+    "model": null,
+    "model_pre_alert_share": 0.0,
+    "baseline": null,
+    "baseline_pre_alert_share": 0.028846153846153848
+   },
+   {
+    "file": "valve1/9",
+    "description": "Closing the valve at the flow inlet to the pump.",
+    "anomaly_start_s": 600,
+    "duration_s": 1200,
+    "windows": 218,
+    "anomaly_windows": 81,
+    "model": null,
+    "model_pre_alert_share": 0.0,
+    "baseline": null,
+    "baseline_pre_alert_share": 0.0
+   },
+   {
+    "file": "valve2/1",
+    "description": "Closing the valve at the outlet of the flow from the pump.",
+    "anomaly_start_s": 600,
+    "duration_s": 1200,
+    "windows": 201,
+    "anomaly_windows": 66,
+    "model": null,
+    "model_pre_alert_share": 0.0,
+    "baseline": {
+     "delay_s": 294.0,
+     "alerting_at_start": false
+    },
+    "baseline_pre_alert_share": 0.019801980198019802
+   }
+  ]
  }
 }
